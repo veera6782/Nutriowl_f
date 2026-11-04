@@ -213,6 +213,13 @@ export function signIn(email, password) {
   return startSession('/api/auth/signin', email, password);
 }
 
+export function linkParentAccount(email, password, createAccount) {
+  return request('/api/auth/link-parent', {
+    method: 'POST',
+    body: JSON.stringify({ email, password, createAccount })
+  });
+}
+
 // Signs out locally first, then revokes the token on the server. The revoke bypasses the
 // session-expired handling: a deliberate sign-out shouldn't show an "expired" message.
 export async function signOut() {

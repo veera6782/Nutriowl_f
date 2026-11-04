@@ -229,6 +229,121 @@
           "daily": false
         }
       ]
+    },
+    "jim123@gmail.com": {
+      "profile": {
+        "email": "jim123@gmail.com",
+        "onboardingCompleted": false
+      },
+      "goals": {
+        "userId": "jim123@gmail.com",
+        "fruitPreference": {
+          "servings": 2
+        },
+        "hydrationReminder": 9,
+        "wellnessPlan": {
+          "breakfast": [
+            "Whole grain or starch",
+            "Fruit",
+            "Eggs, yogurt, beans, paneer or tofu",
+            "Milk or a suitable alternative"
+          ],
+          "morningSnack": [
+            "Fruit or vegetables",
+            "Yogurt, nuts, seeds or another protein-containing food"
+          ],
+          "lunch": [
+            "Grain or starch",
+            "Vegetables",
+            "Beans, lentils, paneer, tofu, fish or chicken where appropriate",
+            "Fruit"
+          ],
+          "afternoonSnack": [
+            "A fruit or vegetable option",
+            "Whole-grain food with yogurt, hummus, nuts or seeds"
+          ],
+          "dinner": [
+            "Grain or starch",
+            "Vegetables",
+            "A protein-containing food",
+            "A healthy fat source such as avocado, olive oil, nuts or seeds"
+          ],
+          "hydration": "Hydration reminder: 9 glasses. Drink regularly and more during heat or activity.",
+          "activityHabit": "Add gradual everyday movement, such as walking, play or active breaks. Build variety by including different foods across the day.",
+          "tips": [
+            "Try different colors and food groups through the week.",
+            "Avoid skipping meals; ask a trusted adult for help with food choices.",
+            "These are general wellness ideas, not medical advice."
+          ],
+          "generatedAt": "2026-10-30T18:32:50.620Z"
+        },
+        "createdAt": "2026-10-30T18:32:50.620Z",
+        "updatedAt": "2026-10-30T18:32:50.620Z"
+      },
+      "goalItems": [
+        {
+          "id": "scan",
+          "title": "Scan a meal",
+          "type": "count",
+          "unit": "meal scanned",
+          "target": 1,
+          "progress": 0,
+          "daily": true
+        },
+        {
+          "id": "protein",
+          "title": "Eat enough proteins",
+          "type": "number",
+          "unit": "g",
+          "target": 50,
+          "progress": 0,
+          "daily": true
+        },
+        {
+          "id": "fruits",
+          "title": "Eat fruits",
+          "type": "count",
+          "unit": "servings",
+          "target": 2,
+          "progress": 0,
+          "daily": true
+        },
+        {
+          "id": "water",
+          "title": "Hydration reminder: 9 glasses",
+          "type": "count",
+          "unit": "glasses",
+          "target": 9,
+          "progress": 0,
+          "daily": true
+        },
+        {
+          "id": "active",
+          "title": "Be active 5 days this week",
+          "type": "count",
+          "unit": "days",
+          "target": 5,
+          "progress": 0,
+          "daily": false
+        },
+        {
+          "id": "healthyMeals",
+          "title": "Make healthy food choices",
+          "type": "count",
+          "unit": "healthy meals",
+          "target": 20,
+          "progress": 0,
+          "daily": false
+        }
+      ],
+      "passwordSalt": "49314a732780a05f874f3964ff93672d",
+      "passwordHash": "c078bfaf30fbd6a824656ad462f1a53081976745d889a248defa6046d3f11324427c09ea395199e65775a988646bb63172dd4f0489083fcd21a399cbc5c450ed"
+    }
+  },
+  "sessions": {
+    "286af4e743fe3d26811aed1abebd4f5c5e845dd943c0e24728da16f46c2102d7": {
+      "email": "jim123@gmail.com",
+      "expiresAt": 1795977170621
     }
   }
 }

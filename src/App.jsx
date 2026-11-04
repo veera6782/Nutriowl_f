@@ -8,13 +8,15 @@ import Profile from './pages/Profile';
 import History from './pages/History';
 import Onboarding from './pages/Onboarding';
 import AuthLanding from './pages/AuthLanding';
+import ParentRegistration from './pages/ParentRegistration';
+import GrowthSummary from './pages/GrowthSummary';
 
 // Chat pulls in the Markdown renderer, so it loads only when opened.
 const Chat = lazy(() => import('./pages/Chat'));
 
 // Pages for signed-in members; an expired session sends them back to sign-in.
 // Chat is not listed: it keeps working anonymously.
-const PROTECTED_PATHS = ['/home', '/onboarding', '/scan', '/goals', '/profile', '/history'];
+const PROTECTED_PATHS = ['/home', '/onboarding', '/parent-registration', '/growth-summary', '/scan', '/goals', '/profile', '/history'];
 
 function StartupGate() {
   return <AuthLanding />;
@@ -44,6 +46,8 @@ export default function App() {
       <div className="mx-auto min-h-screen w-full max-w-[420px] overflow-x-hidden bg-cream shadow-[0_0_30px_rgba(46,94,62,0.12)]">
         <Routes>
           <Route path="/" element={<StartupGate />} />
+          <Route path="/parent-registration" element={<ParentRegistration />} />
+          <Route path="/growth-summary" element={<GrowthSummary />} />
           <Route path="/home" element={<Home />} />
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/scan" element={<FoodScanner />} />

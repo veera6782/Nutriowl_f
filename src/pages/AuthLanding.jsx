@@ -50,7 +50,9 @@ export default function AuthLanding() {
         ? await apiClient.signUp(normalizedEmail, password)
         : await apiClient.signIn(normalizedEmail, password);
       profileService.saveProfile(profile);
-      navigate(mode === 'signup' || !profile.onboardingCompleted ? '/onboarding' : '/home', { replace: true });
+      navigate(mode === 'signup'
+        ? '/parent-registration'
+        : !profile.onboardingCompleted ? '/onboarding' : '/home', { replace: true });
     } catch (submitError) {
       setError(submitError.message ? { text: submitError.message } : { key: 'auth.errors.generic' });
     } finally {

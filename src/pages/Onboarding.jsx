@@ -10,6 +10,8 @@ const initialForm = {
   name: '',
   email: '',
   age: '',
+  ageMonths: '0',
+  growthReferenceSex: '',
   height: '',
   weight: '',
   activityLevel: '',
@@ -48,7 +50,11 @@ function validate(form) {
   else if (!isValidEmail(form.email)) nextErrors.email = 'onboarding.errors.emailInvalid';
 
   if (!form.age) nextErrors.age = 'onboarding.errors.ageRequired';
-  else if (Number(form.age) <= 0 || Number(form.age) > 120) nextErrors.age = 'onboarding.errors.ageInvalid';
+  else if (Number(form.age) < 8 || Number(form.age) > 16) nextErrors.age = 'onboarding.errors.ageInvalid';
+  if (!Number.isInteger(Number(form.ageMonths)) || Number(form.ageMonths) < 0 || Number(form.ageMonths) > 11) {
+    nextErrors.ageMonths = 'onboarding.errors.ageMonthsInvalid';
+  }
+  if (!form.growthReferenceSex) nextErrors.growthReferenceSex = 'onboarding.errors.growthReferenceSex';
 
   if (!form.height) nextErrors.height = 'onboarding.errors.heightRequired';
   else if (Number(form.height) <= 30 || Number(form.height) > 300) nextErrors.height = 'onboarding.errors.heightInvalid';
@@ -64,7 +70,10 @@ function validate(form) {
 
 export default function Onboarding() {
   const { t } = useI18n();
-  const [form, setForm] = useState(() => ({ ...initialForm, email: apiClient.getCurrentEmail() }));
+  const [form, setForm] = useState(() => ({
+    ...initialForm,
+    email: profileService.loadProfile().email || apiClient.getCurrentEmail()
+  }));
   const [errors, setErrors] = useState({});
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -115,7 +124,7 @@ export default function Onboarding() {
     try {
       await apiClient.saveProfile(profile);
       profileService.saveProfile(profile);
-      navigate('/home', { replace: true });
+      navigate('/growth-summary', { replace: true });
     } catch (error) {
       setSubmitError(error.message ? { text: error.message } : { key: 'onboarding.errors.save' });
     } finally {
@@ -201,14 +210,33 @@ export default function Onboarding() {
                       value={form.age}
                       onChange={(e) => handleField('age', e.target.value.replace(/[^0-9]/g, ''))}
                       onBlur={handleBlur}
+                      min="8"
+                      max="16"
                       placeholder={t('onboarding.agePlaceholder')}
                       className="w-full min-w-0 border-0 bg-transparent p-0 text-[12px] text-darkgreen placeholder:text-gray-400 focus:outline-none"
                     />
                     <span className="text-[12px] text-gray-500">{t('units.years')}</span>
                   </div>
+                  <label htmlFor="onboarding-age-months" className="mt-2 block text-[11px] text-gray-600">
+                    {t('onboarding.ageMonthsLabel')}
+                  </label>
+                  <select
+                    id="onboarding-age-months"
+                    value={form.ageMonths}
+                    onChange={(e) => handleField('ageMonths', e.target.value)}
+                    onBlur={handleBlur}
+                    className="mt-1 w-full border-0 bg-transparent p-0 text-[12px] text-darkgreen focus:outline-none"
+                  >
+                    {Array.from({ length: 12 }, (_, month) => (
+                      <option key={month} value={month}>
+                        {month} {t(month === 1 ? 'onboarding.monthSingular' : 'onboarding.monthPlural')}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
               {errors.age && <div className="mt-2 text-xs text-red-600">{t(errors.age)}</div>}
+              {errors.ageMonths && <div className="mt-2 text-xs text-red-600">{t(errors.ageMonths)}</div>}
             </div>
 
             <div className="rounded-[20px] bg-white px-4 py-3 shadow-[0_6px_18px_rgba(46,94,62,0.08)] ring-1 ring-black/5">
@@ -259,6 +287,30 @@ export default function Onboarding() {
             </div>
             {errors.weight && <div className="mt-2 text-xs text-red-600">{t(errors.weight)}</div>}
           </div>
+
+          <fieldset className="rounded-[20px] bg-white px-4 py-3 shadow-[0_6px_18px_rgba(46,94,62,0.08)] ring-1 ring-black/5">
+            <legend className="text-[14px] font-semibold text-darkgreen">{t('onboarding.growthReferenceSexLabel')}</legend>
+            <p className="mt-1 text-xs leading-5 text-gray-600">{t('onboarding.growthReferenceSexHelp')}</p>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              {['female', 'male'].map((value) => (
+                <label
+                  key={value}
+                  className={`flex cursor-pointer items-center justify-center rounded-[16px] border px-3 py-3 text-sm font-medium transition ${form.growthReferenceSex === value ? 'border-green-300 bg-green-50 text-darkgreen' : 'border-[#dfe8da] bg-white text-gray-700'}`}
+                >
+                  <input
+                    type="radio"
+                    name="growth-reference-sex"
+                    value={value}
+                    checked={form.growthReferenceSex === value}
+                    onChange={() => handleField('growthReferenceSex', value)}
+                    className="mr-2 accent-green-600"
+                  />
+                  {t(`onboarding.growthReferenceSexOptions.${value}`)}
+                </label>
+              ))}
+            </div>
+            {errors.growthReferenceSex && <div className="mt-2 text-xs text-red-600">{t(errors.growthReferenceSex)}</div>}
+          </fieldset>
 
           <div className="pt-1">
             <label className="mb-3 block text-[14px] font-semibold text-darkgreen">{t('onboarding.activityLabel')}</label>

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const databasePath = path.join(__dirname, '..', 'data', 'nutriowl.json');
+const databasePath = process.env.NUTRIOWL_DATABASE_PATH || path.join(__dirname, '..', 'data', 'nutriowl.json');
 const port = Number(process.env.API_PORT || 3002);
 const scrypt = promisify(scryptCallback);
 const sessionDurationMs = 30 * 24 * 60 * 60 * 1000;
@@ -83,6 +83,13 @@ function authenticatedEmail(request, database) {
   return session.email;
 }
 
+function linkedChildEmail(database, email) {
+  const account = database.users?.[email];
+  if (account?.accountType !== 'parent') return email;
+  const childEmail = account.linkedChildren?.find(child => database.users?.[child]);
+  return childEmail || email;
+}
+
 function validEmail(email) {
   return typeof email === 'string' && email.length <= 254 && /^\S+@\S+\.\S+$/.test(email);
 }
@@ -91,8 +98,68 @@ async function hashPassword(password, salt) {
   return scrypt(password, salt, 64);
 }
 
+async function linkParentAccount(response, database, childEmail, input) {
+  const child = database.users?.[childEmail];
+  if (!child || child.accountType === 'parent') {
+    return send(response, 400, { error: 'Only a child account can link a parent account.' });
+  }
+
+  const email = String(input.email || '').trim().toLowerCase();
+  const password = input.password;
+  if (typeof input.createAccount !== 'boolean') {
+    return send(response, 400, { error: 'Choose whether to create a new parent account or link an existing one.' });
+  }
+  if (!validEmail(email)) return send(response, 400, { error: 'Enter a valid email address.' });
+  if (email === childEmail) return send(response, 400, { error: 'Use a different email address for the parent account.' });
+  if (typeof password !== 'string' || password.length < 8 || password.length > 128) {
+    return send(response, 400, { error: 'Password must be between 8 and 128 characters.' });
+  }
+
+  let parent = database.users?.[email];
+  if (parent) {
+    if (input.createAccount === true) {
+      return send(response, 409, { error: 'An account with this email already exists. Choose the sign-in option to link it.' });
+    }
+    if (!parent.passwordSalt || !parent.passwordHash) {
+      return send(response, 401, { error: 'Email or password is incorrect.' });
+    }
+    const candidateHash = await hashPassword(password, parent.passwordSalt);
+    const storedHash = Buffer.from(parent.passwordHash, 'hex');
+    if (candidateHash.length !== storedHash.length || !timingSafeEqual(candidateHash, storedHash)) {
+      return send(response, 401, { error: 'Email or password is incorrect.' });
+    }
+    if (parent.accountType !== 'parent') {
+      return send(response, 409, { error: 'This account is not a parent account and cannot be linked.' });
+    }
+    if (parent.linkedChildren?.some(childEmailValue => childEmailValue !== childEmail)) {
+      return send(response, 409, { error: 'This parent account is already linked to another child.' });
+    }
+  } else {
+    if (input.createAccount !== true) return send(response, 401, { error: 'Email or password is incorrect.' });
+    const salt = randomBytes(16).toString('hex');
+    const passwordHash = await hashPassword(password, salt);
+    parent = newUser({ email, onboardingCompleted: true });
+    parent.accountType = 'parent';
+    parent.passwordSalt = salt;
+    parent.passwordHash = passwordHash.toString('hex');
+    database.users[email] = parent;
+  }
+
+  parent.accountType = 'parent';
+  parent.linkedChildren = [childEmail];
+  child.linkedParents = [...new Set([...(child.linkedParents || []), email])];
+  await writeDatabase(database);
+  return send(response, 200, { success: true, profile: child.profile });
+}
+
 async function authenticate(request, response, database, url) {
   const input = await readBody(request);
+
+  if (url.pathname === '/api/auth/link-parent' && request.method === 'POST') {
+    const childEmail = authenticatedEmail(request, database);
+    if (!childEmail) return send(response, 401, { error: 'Please sign in to continue.' });
+    return linkParentAccount(response, database, childEmail, input);
+  }
 
   if (url.pathname === '/api/auth/signup' && request.method === 'POST') {
     const email = String(input.email || '').trim().toLowerCase();
@@ -131,7 +198,8 @@ async function authenticate(request, response, database, url) {
 
     const token = createSession(database, email);
     await writeDatabase(database);
-    return send(response, 200, { token, profile: user.profile });
+    const profileEmail = linkedChildEmail(database, email);
+    return send(response, 200, { token, profile: database.users[profileEmail].profile });
   }
 
   if (url.pathname === '/api/auth/signout' && request.method === 'POST') {
@@ -151,6 +219,10 @@ function profileForStorage(input) {
     name: String(input.name || '').trim(),
     email: String(input.email || '').trim().toLowerCase(),
     age: Number(input.age),
+    ageMonths: Number.isInteger(Number(input.ageMonths)) && Number(input.ageMonths) >= 0 && Number(input.ageMonths) <= 11
+      ? Number(input.ageMonths)
+      : 0,
+    growthReferenceSex: ['female', 'male'].includes(input.growthReferenceSex) ? input.growthReferenceSex : '',
     heightCm: Number(input.heightCm ?? input.height),
     weightKg: Number(input.weightKg ?? input.weight),
     activityLevel: String(input.activityLevel || '').trim(),
@@ -235,7 +307,8 @@ async function handler(request, response) {
 
   const key = authenticatedEmail(request, database);
   if (!key) return send(response, 401, { error: 'Please sign in to continue.' });
-  const user = database.users?.[key];
+  const profileKey = linkedChildEmail(database, key);
+  const user = database.users?.[profileKey];
   if (!user) return send(response, 401, { error: 'Please sign in to continue.' });
 
   if (request.method === 'GET' && url.pathname === '/api/profile') {
@@ -244,7 +317,7 @@ async function handler(request, response) {
   if (request.method === 'POST' && url.pathname === '/api/profile') {
     const input = await readBody(request);
     const nextProfile = profileForStorage(input);
-    if (nextProfile.email !== key) return send(response, 400, { error: 'Profile email does not match the current user.' });
+    if (nextProfile.email !== profileKey) return send(response, 400, { error: 'Profile email does not match the current user.' });
     const relevantChanged = JSON.stringify(user.profile) !== JSON.stringify(nextProfile);
     user.profile = nextProfile;
     if (relevantChanged) {
@@ -290,9 +363,15 @@ async function handler(request, response) {
   return send(response, 404, { error: 'Not found' });
 }
 
-http.createServer((request, response) => {
+const server = http.createServer((request, response) => {
   handler(request, response).catch(error => {
     console.error(error);
     send(response, 500, { error: 'The NutriOwl backend could not complete that request.' });
   });
-}).listen(port, () => console.log(`NutriOwl API listening on http://localhost:${port}`));
+});
+
+server.listen(port, () => {
+  const address = server.address();
+  const listeningPort = typeof address === 'object' && address ? address.port : port;
+  console.log(`NutriOwl API listening on http://localhost:${listeningPort}`);
+});
