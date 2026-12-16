@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { FiLock, FiMail } from 'react-icons/fi';
 import LanguageToggle from '../components/LanguageToggle';
 import HeroMascot from '../components/HeroMascot';
@@ -8,6 +8,8 @@ import * as apiClient from '../services/apiClient';
 
 export default function ParentRegistration() {
   const navigate = useNavigate();
+  // Set when opened from another page (e.g. the diet plan) rather than right after sign-up.
+  const returnTo = useLocation().state?.returnTo;
   const { t } = useI18n();
   const [mode, setMode] = useState('signup');
   const [email, setEmail] = useState('');
@@ -47,7 +49,7 @@ export default function ParentRegistration() {
     setSubmitting(true);
     try {
       await apiClient.linkParentAccount(normalizedEmail, password, mode === 'signup');
-      navigate('/onboarding', { replace: true });
+      navigate(returnTo || '/onboarding', { replace: true });
     } catch (submitError) {
       setError(submitError.message ? { text: submitError.message } : { key: 'auth.errors.generic' });
     } finally {
@@ -83,7 +85,7 @@ export default function ParentRegistration() {
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
             <label htmlFor="parent-auth-email" className="mb-2 block text-sm font-semibold">{t('auth.email')}</label>
-            <div className="flex items-center gap-3 rounded-[18px] bg-white px-4 py-3 shadow-sm ring-1 ring-[#dfe8da]">
+            <div className="flex items-center gap-3 rounded-[18px] bg-white px-4 shadow-sm ring-1 ring-[#dfe8da]">
               <FiMail className="shrink-0 text-green-700" aria-hidden="true" />
               <input
                 id="parent-auth-email"
@@ -93,13 +95,13 @@ export default function ParentRegistration() {
                 value={email}
                 onChange={event => setEmail(event.target.value)}
                 placeholder="you@example.com"
-                className="w-full bg-transparent text-base outline-none"
+                className="w-full bg-transparent py-3.5 text-base outline-none"
               />
             </div>
           </div>
           <div>
             <label htmlFor="parent-auth-password" className="mb-2 block text-sm font-semibold">{t('auth.password')}</label>
-            <div className="flex items-center gap-3 rounded-[18px] bg-white px-4 py-3 shadow-sm ring-1 ring-[#dfe8da]">
+            <div className="flex items-center gap-3 rounded-[18px] bg-white px-4 shadow-sm ring-1 ring-[#dfe8da]">
               <FiLock className="shrink-0 text-green-700" aria-hidden="true" />
               <input
                 id="parent-auth-password"
@@ -110,14 +112,14 @@ export default function ParentRegistration() {
                 value={password}
                 onChange={event => setPassword(event.target.value)}
                 placeholder={t('auth.passwordPlaceholder')}
-                className="w-full bg-transparent text-base outline-none"
+                className="w-full bg-transparent py-3.5 text-base outline-none"
               />
             </div>
           </div>
           {mode === 'signup' && (
             <div>
               <label htmlFor="parent-confirm-password" className="mb-2 block text-sm font-semibold">{t('auth.confirmPassword')}</label>
-              <div className="flex items-center gap-3 rounded-[18px] bg-white px-4 py-3 shadow-sm ring-1 ring-[#dfe8da]">
+              <div className="flex items-center gap-3 rounded-[18px] bg-white px-4 shadow-sm ring-1 ring-[#dfe8da]">
                 <FiLock className="shrink-0 text-green-700" aria-hidden="true" />
                 <input
                   id="parent-confirm-password"
@@ -128,7 +130,7 @@ export default function ParentRegistration() {
                   value={confirmPassword}
                   onChange={event => setConfirmPassword(event.target.value)}
                   placeholder={t('auth.confirmPlaceholder')}
-                  className="w-full bg-transparent text-base outline-none"
+                  className="w-full bg-transparent py-3.5 text-base outline-none"
                 />
               </div>
             </div>
@@ -144,7 +146,7 @@ export default function ParentRegistration() {
           <button
             type="button"
             onClick={() => changeMode(mode === 'signup' ? 'signin' : 'signup')}
-            className="w-full py-2 text-sm font-medium text-green-800"
+            className="min-h-11 w-full py-2 text-sm font-medium text-green-800"
           >
             {mode === 'signup' ? t('auth.parentExisting') : t('auth.parentNew')}
           </button>
@@ -152,7 +154,7 @@ export default function ParentRegistration() {
 
         <button
           type="button"
-          onClick={() => navigate('/onboarding', { replace: true })}
+          onClick={() => navigate(returnTo || '/onboarding', { replace: true })}
           disabled={submitting}
           className="mt-3 w-full rounded-[18px] border border-[#bfd7c1] bg-white px-4 py-4 text-base font-semibold text-darkgreen shadow-[0_8px_20px_rgba(46,94,62,0.07)] transition hover:bg-[#f4f9f2] disabled:cursor-wait disabled:opacity-60"
         >

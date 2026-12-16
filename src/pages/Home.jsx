@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { FiCamera, FiMessageCircle, FiTarget, FiUser } from 'react-icons/fi';
+import { FiCamera, FiChevronRight, FiClipboard, FiMessageCircle, FiTarget, FiUser } from 'react-icons/fi';
 import { fadeUp, hoverLift, softSpring, spring, stagger, tap } from '../components/motionPresets';
 import RecentScanCard from '../components/RecentScanCard';
 import TipsCard from '../components/TipsCard';
@@ -9,6 +9,10 @@ import { useI18n } from '../i18n/LanguageContext';
 import goalsService from '../services/goalsService';
 import scanService from '../services/scanService';
 import profileService from '../services/profileService';
+import * as apiClient from '../services/apiClient';
+
+// Diet plans are for members this age and older (the backend enforces the same rule).
+const DIET_PLAN_MIN_AGE = 13;
 
 export default function Home() {
   const navigate = useNavigate();
@@ -16,6 +20,21 @@ export default function Home() {
   const [profile, setProfile] = useState(() => profileService.loadProfile());
   const [goals, setGoals] = useState([]);
   const [scans, setScans] = useState([]);
+  // 'approved' | 'pending' | null; only fetched for members old enough for diet plans.
+  const [dietStatus, setDietStatus] = useState(null);
+  const dietEligible = Number(profile?.age) >= DIET_PLAN_MIN_AGE;
+
+  useEffect(() => {
+    if (!dietEligible || !apiClient.isSignedIn()) return undefined;
+    let active = true;
+    apiClient.getDietPlan()
+      .then(state => {
+        if (!active) return;
+        setDietStatus(state.current ? 'approved' : state.request?.status === 'pending' ? 'pending' : null);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [dietEligible]);
 
   useEffect(() => {
     try {
@@ -60,7 +79,7 @@ export default function Home() {
   ];
 
   return (
-    <motion.div variants={stagger} initial="hidden" animate="show" className="min-h-screen bg-cream font-poppins text-darkgreen p-4 pb-32">
+    <motion.div variants={stagger} initial="hidden" animate="show" className="min-h-screen bg-cream font-poppins text-darkgreen p-4 pb-nav">
       <motion.div variants={fadeUp} className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h1 className="text-3xl font-bold leading-tight">{t('home.greeting', { name: displayName })}</h1>
@@ -114,16 +133,36 @@ export default function Home() {
             >
               <div className={`flex h-11 w-11 items-center justify-center rounded-full ${action.tint}`}><Icon size={21} aria-hidden="true" /></div>
               <div className="mt-2 font-medium leading-tight">{action.title}</div>
-              <div className="mt-0.5 text-[11px] leading-tight text-gray-500">{action.desc}</div>
+              <div className="mt-0.5 text-xs leading-tight text-gray-500">{action.desc}</div>
             </motion.button>
           );
         })}
       </motion.div>
 
+      {dietEligible && (
+        <motion.button
+          type="button"
+          variants={fadeUp}
+          whileHover={hoverLift}
+          whileTap={{ scale: 0.98 }}
+          onClick={() => navigate('/diet-plan')}
+          className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-green-600 to-[#4CAF50] p-4 text-left text-white shadow-[0_10px_20px_rgba(76,175,80,0.25)]"
+        >
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/20"><FiClipboard size={20} aria-hidden="true" /></div>
+          <div className="min-w-0 flex-1">
+            <div className="font-semibold">
+              {dietStatus === 'approved' ? t('diet.homeCardApproved') : dietStatus === 'pending' ? t('diet.homeCardPending') : t('diet.homeCardTitle')}
+            </div>
+            {!dietStatus && <div className="mt-0.5 text-xs text-white/90">{t('diet.homeCardBody')}</div>}
+          </div>
+          <FiChevronRight className="shrink-0" aria-hidden="true" />
+        </motion.button>
+      )}
+
       <motion.div variants={fadeUp} className="mt-6 bg-white rounded-2xl p-4 shadow-sm">
         <div className="flex items-center justify-between">
           <h3 className="font-semibold text-lg">{t('home.summary')}</h3>
-          <button type="button" onClick={() => navigate('/goals')} className="text-green-600 text-sm">{t('common.viewAll')}</button>
+          <button type="button" onClick={() => navigate('/goals')} className="-my-3 -mr-2 px-2 py-3 text-green-600 text-sm">{t('common.viewAll')}</button>
         </div>
 
         <div className="mt-4 grid grid-cols-3 gap-2">
@@ -143,7 +182,7 @@ export default function Home() {
       <motion.div variants={fadeUp} className="mt-6">
         <div className="flex items-center justify-between px-1">
           <h3 className="font-semibold text-lg">{t('common.recentScans')}</h3>
-          <button type="button" onClick={handleViewAllScans} className="text-green-600 font-medium">{t('common.viewAll')} ›</button>
+          <button type="button" onClick={handleViewAllScans} className="-my-3 -mr-2 px-2 py-3 text-green-600 font-medium">{t('common.viewAll')} ›</button>
         </div>
         <div className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
           {scans.length ? scans.slice(0, 5).map(item => (

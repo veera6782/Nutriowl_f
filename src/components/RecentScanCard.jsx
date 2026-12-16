@@ -35,7 +35,7 @@ export default function RecentScanCard({ item, onClick, compact = false }) {
           : <MdOutlineRestaurant size={24} aria-hidden="true" />}
       </div>
       <div className="min-w-0 flex-1">
-        <h4 className="truncate text-sm font-semibold text-darkgreen">{item.food}</h4>
+        <h4 className="line-clamp-2 text-sm font-semibold leading-snug text-darkgreen">{item.food}</h4>
         <p className="mt-1 text-xs text-gray-600">{item.calories} {t('units.kcal')}</p>
         {time && <p className="truncate text-xs text-gray-500">{time}</p>}
       </div>

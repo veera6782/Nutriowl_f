@@ -20,7 +20,7 @@ export default function BottomNavigation({ active = 'scan' }) {
       initial={{ y: 80, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={spring}
-      className="fixed bottom-4 left-0 right-0 z-30 mx-auto flex w-[calc(100%-2rem)] max-w-[388px] items-center justify-between rounded-3xl bg-white px-2 py-3 shadow-lg"
+      className="bottom-nav-offset fixed left-0 right-0 z-30 mx-auto flex w-[calc(100%-2rem)] max-w-[388px] items-center justify-between rounded-3xl bg-white px-2 py-3 shadow-lg"
     >
       {items.map(item => {
         const Icon = item.icon;

@@ -31,7 +31,7 @@ export default function GoalEditor({ goal, onSave, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="goal-editor-title"
-        className="w-full max-w-[420px] rounded-t-3xl bg-white p-5 pb-8 shadow-2xl"
+        className="w-full max-w-[420px] rounded-t-3xl bg-white p-5 pb-safe shadow-2xl"
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
         exit={{ y: '100%' }}

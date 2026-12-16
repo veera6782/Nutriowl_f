@@ -23,7 +23,7 @@ function PercentileBar({ value, label }) {
           style={{ left: `${marker}%` }}
         />
       </div>
-      <div className="mt-2 flex justify-between text-[10px] text-gray-500">
+      <div className="mt-2 flex justify-between text-xs text-gray-500">
         <span>P3</span>
         <span>P50</span>
         <span>P97</span>
@@ -54,7 +54,7 @@ export default function GrowthSummary() {
 
   return (
     <div className="min-h-screen bg-cream font-poppins text-darkgreen">
-      <div className="mx-auto max-w-[420px] px-4 pb-8 pt-3">
+      <div className="mx-auto max-w-[420px] px-4 pb-safe pt-3">
         <div className="flex justify-end">
           <LanguageToggle />
         </div>

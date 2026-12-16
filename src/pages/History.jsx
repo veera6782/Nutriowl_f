@@ -34,9 +34,9 @@ export default function History() {
   }
 
   return (
-    <motion.div variants={stagger} initial="hidden" animate="show" className="min-h-screen bg-cream font-poppins text-darkgreen p-4 pb-32">
+    <motion.div variants={stagger} initial="hidden" animate="show" className="min-h-screen bg-cream font-poppins text-darkgreen p-4 pb-nav">
       <motion.div variants={fadeUp} className="flex items-start gap-3">
-        <motion.button type="button" whileTap={{ scale: 0.9 }} onClick={handleBack} aria-label={t('common.back')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
+        <motion.button type="button" whileTap={{ scale: 0.9 }} onClick={handleBack} aria-label={t('common.back')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
           <FiChevronLeft size={20} aria-hidden="true" />
         </motion.button>
         <div className="min-w-0 flex-1">

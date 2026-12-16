@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useRef } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import * as apiClient from './services/apiClient';
+import profileService from './services/profileService';
 import BottomNavigation from './components/BottomNavigation';
 import FoodScanner from './pages/FoodScanner';
 import Goals from './pages/Goals';
@@ -12,16 +13,21 @@ import Onboarding from './pages/Onboarding';
 import AuthLanding from './pages/AuthLanding';
 import ParentRegistration from './pages/ParentRegistration';
 import GrowthSummary from './pages/GrowthSummary';
+import DietPlan from './pages/DietPlan';
+import ParentDashboard from './pages/ParentDashboard';
 
 // Chat pulls in the Markdown renderer, so it loads only when opened.
 const Chat = lazy(() => import('./pages/Chat'));
 
 // Pages for signed-in members; an expired session sends them back to sign-in.
 // Chat is not listed: it keeps working anonymously.
-const PROTECTED_PATHS = ['/home', '/onboarding', '/parent-registration', '/growth-summary', '/scan', '/goals', '/profile', '/history'];
+const PROTECTED_PATHS = ['/home', '/onboarding', '/parent-registration', '/growth-summary', '/scan', '/goals', '/profile', '/history', '/diet-plan', '/parent'];
+
+// Parent accounts only review their child's diet plans; the child's screens send them there.
+const CHILD_ONLY_PATHS = PROTECTED_PATHS.filter(path => path !== '/parent');
 
 // Pages that show the bottom navigation, and the tab each one highlights.
-const NAV_TABS = { '/home': 'home', '/history': 'home', '/goals': 'goals', '/scan': 'scan', '/chat': 'chat', '/profile': 'profile' };
+const NAV_TABS = { '/home': 'home', '/history': 'home', '/diet-plan': 'home', '/goals': 'goals', '/scan': 'scan', '/chat': 'chat', '/profile': 'profile' };
 
 function StartupGate() {
   return <AuthLanding />;
@@ -43,10 +49,18 @@ export default function App() {
     });
     // Quietly drop a stale stored token without delaying the first render.
     apiClient.validateStoredSession();
+    // Opening the app counts as an active day for the streak.
+    if (apiClient.isSignedIn() && !apiClient.isParentAccount()) profileService.markActivityToday();
     return unsubscribe;
   }, [navigate]);
 
-  const activeTab = NAV_TABS[location.pathname];
+  useEffect(() => {
+    if (apiClient.isParentAccount() && CHILD_ONLY_PATHS.includes(location.pathname)) {
+      navigate('/parent', { replace: true });
+    }
+  }, [location.pathname, navigate]);
+
+  const activeTab = apiClient.isParentAccount() ? null : NAV_TABS[location.pathname];
 
   return (
     // Respect the OS "reduce motion" setting for every animation in the app.
@@ -72,6 +86,8 @@ export default function App() {
           <Route path="/chat" element={<Suspense fallback={null}><Chat /></Suspense>} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/history" element={<History />} />
+          <Route path="/diet-plan" element={<DietPlan />} />
+          <Route path="/parent" element={<ParentDashboard />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </motion.div>

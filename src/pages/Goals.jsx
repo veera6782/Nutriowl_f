@@ -84,7 +84,7 @@ export default function Goals() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-cream p-4 pb-32" role="status" aria-label={t('goals.loading')}>
+      <div className="min-h-screen bg-cream p-4 pb-nav" role="status" aria-label={t('goals.loading')}>
         {[0, 1, 2, 3].map(i => (
           <motion.div key={i} className="mb-4 h-28 rounded-2xl bg-white/80" animate={{ opacity: [0.5, 1, 0.5] }} transition={{ duration: 1.4, repeat: Infinity, delay: i * 0.12 }} />
         ))}
@@ -113,9 +113,9 @@ export default function Goals() {
   );
 
   return (
-    <motion.div variants={stagger} initial="hidden" animate="show" className="min-h-screen bg-cream font-poppins text-darkgreen p-4 pb-32">
+    <motion.div variants={stagger} initial="hidden" animate="show" className="min-h-screen bg-cream font-poppins text-darkgreen p-4 pb-nav">
       <motion.div variants={fadeUp} className="flex items-start gap-3">
-        <motion.button type="button" whileTap={{ scale: 0.9 }} aria-label={t('common.back')} onClick={handleBack} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white shadow-sm"><FiChevronLeft size={20} aria-hidden="true" /></motion.button>
+        <motion.button type="button" whileTap={{ scale: 0.9 }} aria-label={t('common.back')} onClick={handleBack} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white shadow-sm"><FiChevronLeft size={20} aria-hidden="true" /></motion.button>
         <div className="min-w-0 flex-1">
           <h1 className="text-3xl font-bold leading-tight">{t('goals.title')}</h1>
           <p className="text-sm text-gray-600 mt-1">{t('goals.subtitle')}</p>
@@ -155,7 +155,7 @@ export default function Goals() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
             transition={spring}
-            className="fixed bottom-32 left-0 right-0 z-40 mx-auto w-max rounded-full bg-green-600 px-5 py-2 text-white shadow-lg"
+            className="above-nav fixed left-0 right-0 z-40 mx-auto w-max rounded-full bg-green-600 px-5 py-2 text-white shadow-lg"
           >
             {t('goals.niceProgress')}
           </motion.div>

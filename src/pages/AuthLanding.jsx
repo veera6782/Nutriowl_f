@@ -51,6 +51,11 @@ export default function AuthLanding() {
       const profile = mode === 'signup'
         ? await apiClient.signUp(normalizedEmail, password)
         : await apiClient.signIn(normalizedEmail, password);
+      // Parents review their child's diet plans; they don't use the child's screens.
+      if (apiClient.isParentAccount()) {
+        navigate('/parent', { replace: true });
+        return;
+      }
       profileService.saveProfile(profile);
       navigate(mode === 'signup'
         ? '/parent-registration'
@@ -124,7 +129,7 @@ export default function AuthLanding() {
           <motion.form key="form" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.2 }} onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
               <label htmlFor="auth-email" className="mb-2 block text-sm font-semibold">{t('auth.email')}</label>
-              <div className="flex items-center gap-3 rounded-[18px] bg-white px-4 py-3 shadow-sm ring-1 ring-[#dfe8da]">
+              <div className="flex items-center gap-3 rounded-[18px] bg-white px-4 shadow-sm ring-1 ring-[#dfe8da]">
                 <FiMail className="shrink-0 text-green-700" aria-hidden="true" />
                 <input
                   id="auth-email"
@@ -134,13 +139,13 @@ export default function AuthLanding() {
                   value={email}
                   onChange={event => setEmail(event.target.value)}
                   placeholder="you@example.com"
-                  className="w-full bg-transparent text-base outline-none"
+                  className="w-full bg-transparent py-3.5 text-base outline-none"
                 />
               </div>
             </div>
             <div>
               <label htmlFor="auth-password" className="mb-2 block text-sm font-semibold">{t('auth.password')}</label>
-              <div className="flex items-center gap-3 rounded-[18px] bg-white px-4 py-3 shadow-sm ring-1 ring-[#dfe8da]">
+              <div className="flex items-center gap-3 rounded-[18px] bg-white px-4 shadow-sm ring-1 ring-[#dfe8da]">
                 <FiLock className="shrink-0 text-green-700" aria-hidden="true" />
                 <input
                   id="auth-password"
@@ -151,7 +156,7 @@ export default function AuthLanding() {
                   value={password}
                   onChange={event => setPassword(event.target.value)}
                   placeholder={t('auth.passwordPlaceholder')}
-                  className="w-full bg-transparent text-base outline-none"
+                  className="w-full bg-transparent py-3.5 text-base outline-none"
                 />
               </div>
             </div>
@@ -159,7 +164,7 @@ export default function AuthLanding() {
             {mode === 'signup' && (
               <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
                 <label htmlFor="auth-confirm-password" className="mb-2 block text-sm font-semibold">{t('auth.confirmPassword')}</label>
-                <div className="flex items-center gap-3 rounded-[18px] bg-white px-4 py-3 shadow-sm ring-1 ring-[#dfe8da]">
+                <div className="flex items-center gap-3 rounded-[18px] bg-white px-4 shadow-sm ring-1 ring-[#dfe8da]">
                   <FiLock className="shrink-0 text-green-700" aria-hidden="true" />
                   <input
                     id="auth-confirm-password"
@@ -170,7 +175,7 @@ export default function AuthLanding() {
                     value={confirmPassword}
                     onChange={event => setConfirmPassword(event.target.value)}
                     placeholder={t('auth.confirmPlaceholder')}
-                    className="w-full bg-transparent text-base outline-none"
+                    className="w-full bg-transparent py-3.5 text-base outline-none"
                   />
                 </div>
               </motion.div>
@@ -192,7 +197,7 @@ export default function AuthLanding() {
             <button
               type="button"
               onClick={() => changeMode(null)}
-              className="w-full py-2 text-sm font-medium text-green-800"
+              className="min-h-11 w-full py-2 text-sm font-medium text-green-800"
             >
               {t('common.back')}
             </button>

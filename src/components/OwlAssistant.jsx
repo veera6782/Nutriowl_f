@@ -19,7 +19,7 @@ export default function OwlAssistant() {
         initial={{ opacity: 0, scale: 0.6, y: -6 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 400, damping: 20, delay: 0.4 }}
-        className="relative mt-2 w-full rounded-2xl bg-white px-2 py-1.5 text-center text-[11px] leading-tight text-darkgreen shadow"
+        className="relative mt-2 w-full rounded-2xl bg-white px-2 py-1.5 text-center text-xs leading-tight text-darkgreen shadow"
       >
         <span aria-hidden="true" className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-white" />
         {t('history.owlBubble')}

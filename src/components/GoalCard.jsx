@@ -37,14 +37,14 @@ export default function GoalCard({ goal, onIncrement, onEdit }) {
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <button type="button" aria-label={t('goals.editAria', { goal: title })} onClick={() => onEdit(goal)} className="rounded-lg px-2 py-2 text-sm text-green-600 hover:bg-green-50">{t('common.edit')}</button>
+          <button type="button" aria-label={t('goals.editAria', { goal: title })} onClick={() => onEdit(goal)} className="min-h-11 min-w-11 rounded-lg px-3 text-sm text-green-600 hover:bg-green-50">{t('common.edit')}</button>
           <motion.button
             type="button"
             aria-label={t('goals.addAria', { goal: title })}
             onClick={() => onIncrement(goal)}
             whileTap={{ scale: 0.85, rotate: 90 }}
             transition={spring}
-            className={`flex h-10 w-10 items-center justify-center rounded-full shadow-sm ${completed ? 'bg-green-100 text-green-600' : 'bg-green-600 text-white'}`}
+            className={`flex h-11 w-11 items-center justify-center rounded-full shadow-sm ${completed ? 'bg-green-100 text-green-600' : 'bg-green-600 text-white'}`}
           >
             <FiPlus size={20} aria-hidden="true" />
           </motion.button>

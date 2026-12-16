@@ -1,15 +1,21 @@
 import goalsService from './goalsService';
+import scanService from './scanService';
 
 const STORAGE_KEY = 'nutriowl_profile';
-const SCAN_HISTORY_KEY = 'nutriowl_scan_history';
+// Days the app was used, as local YYYY-MM-DD dates; drives the streak and the week view.
+const MAX_ACTIVE_DATES = 120;
+const DAY_KEYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
 const defaultProfile = {
-  name: 'Viraj Gupta',
+  // Empty until onboarding; pages fall back to a friendly word.
+  name: '',
   level: 'NutriOwl Explorer',
-  streak: 12,
-  points: 320,
-  goalsSet: 8,
-  mealsScanned: 28,
+  // Stats start at zero and are recalculated from real activity on every load.
+  streak: 0,
+  points: 0,
+  goalsSet: 0,
+  mealsScanned: 0,
+  activeDates: [],
   preferences: {
     dietPreference: 'Vegetarian',
     dailyCalorieGoal: 1600,
@@ -22,19 +28,19 @@ const defaultProfile = {
     hydrationReminders: true
   },
   weeklyActivity: {
-    monday: true,
-    tuesday: true,
-    wednesday: true,
-    thursday: true,
-    friday: true,
+    monday: false,
+    tuesday: false,
+    wednesday: false,
+    thursday: false,
+    friday: false,
     saturday: false,
     sunday: false
   },
   progress: {
-    calories: { current: 1200, target: 1600 },
-    protein: { current: 66, target: 80 },
-    carbs: { current: 195, target: 300 },
-    water: { current: 5.6, target: 8 }
+    calories: { current: 0, target: 1600 },
+    protein: { current: 0, target: 80 },
+    carbs: { current: 0, target: 300 },
+    water: { current: 0, target: 8 }
   }
 };
 
@@ -124,18 +130,67 @@ function buildNotifications(input) {
   return next;
 }
 
-function deriveFromGoalsAndScans() {
-  const goalsState = goalsService.getState();
-  const goals = Array.isArray(goalsState?.goals) ? goalsState.goals : [];
-  const scanHistory = readStorage(SCAN_HISTORY_KEY, []);
-  const goalsSet = Math.max(0, goals.length);
-  const mealsScanned = Array.isArray(scanHistory) ? scanHistory.length : 0;
+function localDateKey(date = new Date()) {
+  const pad = value => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function shiftDays(date, days) {
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
+}
+
+// Consecutive days with activity, counting back from today.
+function currentStreak(activeDates) {
+  const active = new Set(activeDates);
+  let streak = 0;
+  for (let day = new Date(); active.has(localDateKey(day)); day = shiftDays(day, -1)) streak += 1;
+  return streak;
+}
+
+// Monday-to-Sunday flags for the current week only.
+function weekFromDates(activeDates) {
+  const active = new Set(activeDates);
+  const today = new Date();
+  const monday = shiftDays(today, -((today.getDay() + 6) % 7));
+  const week = { ...defaultProfile.weeklyActivity };
+  for (let offset = 0; offset < 7; offset += 1) {
+    const day = shiftDays(monday, offset);
+    week[DAY_KEYS[day.getDay()]] = active.has(localDateKey(day));
+  }
+  return week;
+}
+
+function withToday(activeDates) {
+  const dates = Array.isArray(activeDates) ? activeDates.filter(value => /^\d{4}-\d{2}-\d{2}$/.test(value)) : [];
+  return [...new Set([...dates, localDateKey()])].sort().slice(-MAX_ACTIVE_DATES);
+}
+
+// Everything on the Profile that comes from real activity, recalculated on every load.
+function deriveStats(profile) {
+  const goals = Array.isArray(goalsService.getState()?.goals) ? goalsService.getState().goals : [];
+  const scans = scanService.load();
+  const today = localDateKey();
+  const todaysScans = scans.filter(scan => scan.timestamp && localDateKey(new Date(scan.timestamp)) === today);
+  const total = key => Math.round(todaysScans.reduce((sum, scan) => sum + (Number(scan[key]) || 0), 0));
+  const waterGoal = goals.find(goal => goal.id === 'water');
+  const activeDates = withToday(profile.activeDates);
 
   return {
-    goalsSet,
-    mealsScanned,
-    streak: Math.max(1, Object.values(defaultProfile.weeklyActivity).filter(Boolean).length),
-    points: Math.max(0, goalsSet * 35 + mealsScanned * 8)
+    activeDates,
+    goalsSet: goals.length,
+    mealsScanned: scans.length,
+    streak: currentStreak(activeDates),
+    weeklyActivity: weekFromDates(activeDates),
+    points: scans.length * 10 + activeDates.length * 5,
+    progress: {
+      calories: { current: total('calories'), target: Number(profile.preferences.dailyCalorieGoal) || profile.progress.calories.target },
+      protein: { current: total('protein'), target: profile.progress.protein.target },
+      carbs: { current: total('carbs'), target: profile.progress.carbs.target },
+      // Glasses, from the water goal on the Goals page.
+      water: { current: Number(waterGoal?.progress) || 0, target: Number(profile.preferences.waterGoal) || Number(waterGoal?.target) || 8 }
+    }
   };
 }
 
@@ -149,7 +204,7 @@ function ensureProfileShape(rawProfile) {
     progress: buildProgress(isObject(rawProfile) ? rawProfile.progress : null)
   };
 
-  state.name = safeText(state.name, defaultProfile.name);
+  state.name = typeof state.name === 'string' ? state.name.trim() : '';
   state.level = safeText(state.level, defaultProfile.level);
   state.streak = Math.max(0, normalizeNumber(state.streak, defaultProfile.streak));
   state.points = Math.max(0, normalizeNumber(state.points, defaultProfile.points));
@@ -170,30 +225,13 @@ function notifyListeners(nextProfile) {
 }
 
 export function loadProfile() {
-  const saved = readStorage(STORAGE_KEY, defaultProfile);
-  const normalized = ensureProfileShape(saved);
-  const derived = deriveFromGoalsAndScans();
-
-  const activeDay = new Date().toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
-  normalized.weeklyActivity = { ...normalized.weeklyActivity, [activeDay]: true };
-  normalized.goalsSet = derived.goalsSet;
-  normalized.mealsScanned = derived.mealsScanned;
-  normalized.points = Math.max(derived.points, normalized.points);
-  normalized.streak = Math.max(normalized.streak, Object.values(normalized.weeklyActivity).filter(Boolean).length);
-
-  return normalized;
+  const normalized = ensureProfileShape(readStorage(STORAGE_KEY, defaultProfile));
+  return { ...normalized, ...deriveStats(normalized) };
 }
 
 export function saveProfile(profileInput) {
-  const currentProfile = ensureProfileShape(profileInput);
-  const derived = deriveFromGoalsAndScans();
-  const activeDay = new Date().toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
-  currentProfile.weeklyActivity = { ...currentProfile.weeklyActivity, [activeDay]: true };
-  currentProfile.goalsSet = derived.goalsSet;
-  currentProfile.mealsScanned = derived.mealsScanned;
-  currentProfile.streak = Math.max(currentProfile.streak, Object.values(currentProfile.weeklyActivity).filter(Boolean).length);
-  currentProfile.points = Math.max(derived.points, currentProfile.points);
-
+  const shaped = ensureProfileShape(profileInput);
+  const currentProfile = { ...shaped, ...deriveStats(shaped) };
   writeStorage(STORAGE_KEY, currentProfile);
   notifyListeners(currentProfile);
   return currentProfile;
@@ -235,37 +273,8 @@ export function subscribe(listener) {
   };
 }
 
-export function getScanHistory() {
-  return readStorage(SCAN_HISTORY_KEY, []);
-}
-
-export function recordMealScan(scanData = {}) {
-  const history = Array.isArray(getScanHistory()) ? getScanHistory() : [];
-  const updated = [
-    ...history,
-    {
-      id: Date.now(),
-      timestamp: new Date().toISOString(),
-      food: safeText(scanData.food, 'Meal'),
-      calories: normalizeNumber(scanData.calories, 0),
-      protein: normalizeNumber(scanData.protein, 0),
-      carbs: normalizeNumber(scanData.carbs, 0),
-      water: normalizeNumber(scanData.water, 0)
-    }
-  ];
-
-  writeStorage(SCAN_HISTORY_KEY, updated);
-  const current = loadProfile();
-  const activeDay = new Date().toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
-  current.weeklyActivity = { ...current.weeklyActivity, [activeDay]: true };
-  return saveProfile(current);
-}
-
 export function markActivityToday() {
-  const current = loadProfile();
-  const activeDay = new Date().toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
-  current.weeklyActivity = { ...current.weeklyActivity, [activeDay]: true };
-  return saveProfile(current);
+  return saveProfile(loadProfile());
 }
 
 export function getDefaultProfile() {
@@ -279,8 +288,6 @@ export default {
   refreshDerivedProfile,
   clearProfile,
   subscribe,
-  recordMealScan,
   markActivityToday,
-  getScanHistory,
   getDefaultProfile
 };

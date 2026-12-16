@@ -8,6 +8,7 @@ import LanguageToggle from '../components/LanguageToggle';
 import { useI18n } from '../i18n/LanguageContext';
 import goalsService from '../services/goalsService';
 import profileService from '../services/profileService';
+import scanService from '../services/scanService';
 import * as apiClient from '../services/apiClient';
 
 const dayOrder = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
@@ -45,7 +46,7 @@ function CircularProgress({ value, target, label, color, icon, unit }) {
         <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
           <circle cx="50" cy="50" r="42" fill="#f8faf5" stroke="#e7efe0" strokeWidth="12" />
           <motion.circle
-            cx="50" cy="50" r="42" fill="none" stroke={color} strokeWidth="12" strokeLinecap="round"
+            cx="50" cy="50" r="42" fill="none" stroke={color} strokeWidth="12" strokeLinecap={displayValue > 0 ? 'round' : 'butt'}
             initial={{ pathLength: 0 }}
             whileInView={{ pathLength: displayValue / 100 }}
             viewport={{ once: true }}
@@ -109,15 +110,19 @@ export default function Profile() {
       setDraft(nextProfile);
     });
 
-    const goalsUnsub = goalsService.subscribe(() => {
+    // Goals and scans feed the stats and rings, so recalculate when either changes.
+    const refresh = () => {
       const refreshed = profileService.refreshDerivedProfile();
       setProfile(refreshed);
       setDraft(refreshed);
-    });
+    };
+    const goalsUnsub = goalsService.subscribe(refresh);
+    const scansUnsub = scanService.subscribe(refresh);
 
     return () => {
       unsub();
       goalsUnsub();
+      scansUnsub();
     };
   }, []);
 
@@ -155,7 +160,7 @@ export default function Profile() {
       value: Number(profile.progress?.water?.current ?? 0),
       target: Number(profile.progress?.water?.target ?? 8),
       icon: <FiDroplet className="text-sky-500" aria-hidden="true" />,
-      unit: t('units.L'),
+      unit: t('units.glasses'),
       color: '#4CAF50'
     }
   ], [profile, t]);
@@ -206,7 +211,7 @@ export default function Profile() {
   const weeklyChecks = dayOrder.map((day, index) => ({
     key: day,
     label: shortDays[index],
-    checked: Boolean(profile.weeklyActivity?.[day]) || day === 'saturday' || day === 'sunday'
+    checked: Boolean(profile.weeklyActivity?.[day])
   }));
 
   const openModal = (type) => {
@@ -264,7 +269,7 @@ export default function Profile() {
   );
 
   return (
-    <div className="min-h-screen bg-[#f6f4ee] font-poppins text-darkgreen p-4 pb-32">
+    <div className="min-h-screen bg-[#f6f4ee] font-poppins text-darkgreen p-4 pb-nav">
       <motion.div variants={stagger} initial="hidden" animate="show" className="mx-auto max-w-[420px]">
         <motion.div variants={fadeUp} className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
@@ -272,7 +277,7 @@ export default function Profile() {
             <p className="mt-2 text-base text-gray-600">{t('profile.subtitle')}</p>
           </div>
           <div className="relative flex h-24 w-24 shrink-0 items-center justify-center">
-            <motion.button type="button" whileHover={{ rotate: 45 }} whileTap={{ scale: 0.9, rotate: 90 }} transition={spring} aria-label={t('profile.openSettings')} onClick={() => openModal('settings')} className="absolute -right-1 -top-1 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-[#f3f7ee] text-lg text-green-700 shadow-sm">
+            <motion.button type="button" whileHover={{ rotate: 45 }} whileTap={{ scale: 0.9, rotate: 90 }} transition={spring} aria-label={t('profile.openSettings')} onClick={() => openModal('settings')} className="absolute -right-1 -top-1 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-[#f3f7ee] text-lg text-green-700 shadow-sm">
               <FiSettings />
             </motion.button>
             <div className="h-24 w-24 overflow-hidden rounded-full bg-[#edf5e7] p-1 shadow-[0_8px_16px_rgba(46,94,62,0.08)]">
@@ -288,7 +293,7 @@ export default function Profile() {
                 <FiUser />
               </div>
               <div className="min-w-0">
-                <div className="truncate text-xl font-bold text-darkgreen">{profile.name}</div>
+                <div className="truncate text-xl font-bold text-darkgreen">{profile.name || t('home.friend')}</div>
               </div>
             </div>
             <div className="shrink-0 text-2xl text-darkgreen"><FiChevronRight /></div>
@@ -331,7 +336,7 @@ export default function Profile() {
         <motion.div variants={fadeUp} className="mt-6 rounded-[28px] bg-[#edf4e2] p-4 shadow-[0_8px_18px_rgba(86,103,76,0.08)]">
           <div className="mb-4 flex items-center justify-between gap-2">
             <h2 className="text-2xl font-bold text-darkgreen">{t('profile.myProgress')}</h2>
-            <button aria-label={t('profile.changePeriod')} className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#f8faf5] px-3 py-2 text-sm font-medium text-darkgreen shadow-sm">
+            <button aria-label={t('profile.changePeriod')} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-[#f8faf5] px-3 text-sm font-medium text-darkgreen shadow-sm">
               <FiCalendar />
               {t('profile.thisWeek')}
             </button>
@@ -344,13 +349,13 @@ export default function Profile() {
             <div className="col-span-2 rounded-[24px] bg-[#f7f8f1] p-4 shadow-sm">
               <div className="mb-2 flex items-center justify-between">
                 <div className="text-lg font-semibold text-darkgreen">{t('profile.weeklyStreak')}</div>
-                <div className="text-sm text-gray-600">{t('profile.days', { count: profile.streak })}</div>
+                <div className="text-sm text-gray-600">{t(profile.streak === 1 ? 'profile.day' : 'profile.days', { count: profile.streak })}</div>
               </div>
               {/* Day checks pop in one after another when scrolled into view. */}
               <motion.div className="mt-3 flex justify-between gap-[2px] px-1" initial="hidden" whileInView="show" viewport={{ once: true }} variants={{ hidden: {}, show: { transition: { staggerChildren: 0.07 } } }}>
                 {weeklyChecks.map((day) => (
                   <div key={day.key} className="flex min-w-0 flex-1 flex-col items-center gap-2">
-                    <span className="text-[10px] font-medium uppercase tracking-wide text-gray-600">{day.label}</span>
+                    <span className="text-xs font-medium uppercase text-gray-600">{day.label}</span>
                     <motion.span
                       variants={{ hidden: { scale: 0 }, show: { scale: 1, transition: { type: 'spring', stiffness: 500, damping: 18 } } }}
                       className={`flex h-7 w-7 items-center justify-center rounded-full ${day.checked ? 'bg-[#cfe1b7] text-[#294b2b]' : 'bg-[#ebf0e4] text-gray-400'}`}
@@ -370,7 +375,7 @@ export default function Profile() {
         </motion.div>
 
         <motion.div variants={fadeUp} className="mt-6 rounded-[28px] bg-[#edf4e2] p-4 shadow-[0_8px_18px_rgba(86,103,76,0.08)]">
-          <button type="button" onClick={() => openModal('preferences')} className="flex w-full items-center justify-between gap-3 text-left" aria-label={t('profile.editPreferences')}>
+          <button type="button" onClick={() => openModal('preferences')} className="flex min-h-11 w-full items-center justify-between gap-3 text-left" aria-label={t('profile.editPreferences')}>
             <h2 className="text-2xl font-bold text-darkgreen">{t('profile.myPreferences')}</h2>
             <div className="shrink-0 text-2xl text-darkgreen"><FiChevronRight /></div>
           </button>

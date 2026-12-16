@@ -136,7 +136,7 @@ export default function Onboarding() {
 
   return (
     <div className="min-h-screen bg-cream font-poppins text-darkgreen">
-      <div className="mx-auto max-w-[420px] px-4 pb-8 pt-3">
+      <div className="mx-auto max-w-[420px] px-4 pb-safe pt-3">
         <div className="flex justify-end">
           <LanguageToggle />
         </div>
@@ -169,7 +169,7 @@ export default function Onboarding() {
                   onChange={(e) => handleField('name', e.target.value)}
                   onBlur={handleBlur}
                   placeholder={t('onboarding.namePlaceholder')}
-                  className="mt-2 w-full border-0 bg-transparent p-0 text-[16px] text-darkgreen placeholder:text-gray-400 focus:outline-none"
+                  className="w-full border-0 bg-transparent px-0 py-2.5 text-[16px] text-darkgreen placeholder:text-gray-400 focus:outline-none"
                 />
               </div>
             </div>
@@ -188,7 +188,7 @@ export default function Onboarding() {
                   value={form.email}
                   readOnly
                   autoComplete="email"
-                  className="mt-2 w-full border-0 bg-transparent p-0 text-[16px] text-darkgreen focus:outline-none"
+                  className="w-full border-0 bg-transparent px-0 py-2.5 text-[16px] text-darkgreen focus:outline-none"
                 />
               </div>
             </div>
@@ -197,14 +197,15 @@ export default function Onboarding() {
 
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-[20px] bg-white px-4 py-3 shadow-[0_6px_18px_rgba(46,94,62,0.08)] ring-1 ring-black/5">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100 text-green-700 shadow-inner">
-                  <FiCalendar size={20} aria-hidden="true" />
+              <div className="flex flex-col gap-2">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-green-100 text-green-700 shadow-inner">
+                  <FiCalendar size={18} aria-hidden="true" />
                 </div>
-                <div className="min-w-0 flex-1">
-                  <label className="block text-[14px] font-semibold text-darkgreen">{t('onboarding.ageLabel')}</label>
-                  <div className="mt-2 flex items-center gap-2">
+                <div className="w-full min-w-0">
+                  <label htmlFor="onboarding-age" className="block text-[14px] font-semibold leading-snug text-darkgreen">{t('onboarding.ageLabel')}</label>
+                  <div className="mt-1 flex items-center gap-2 border-b border-[#e3ebdf]">
                     <input
+                      id="onboarding-age"
                       type="text"
                       inputMode="numeric"
                       value={form.age}
@@ -213,11 +214,11 @@ export default function Onboarding() {
                       min="8"
                       max="16"
                       placeholder={t('onboarding.agePlaceholder')}
-                      className="w-full min-w-0 border-0 bg-transparent p-0 text-[12px] text-darkgreen placeholder:text-gray-400 focus:outline-none"
+                      className="w-full min-w-0 min-h-11 border-0 bg-transparent px-0 py-2 text-[16px] text-darkgreen placeholder:text-gray-400 focus:outline-none"
                     />
-                    <span className="text-[12px] text-gray-500">{t('units.years')}</span>
+                    <span className="shrink-0 text-sm text-gray-500">{t('units.years')}</span>
                   </div>
-                  <label htmlFor="onboarding-age-months" className="mt-2 block text-[11px] text-gray-600">
+                  <label htmlFor="onboarding-age-months" className="mt-2 block text-xs text-gray-600">
                     {t('onboarding.ageMonthsLabel')}
                   </label>
                   <select
@@ -225,7 +226,7 @@ export default function Onboarding() {
                     value={form.ageMonths}
                     onChange={(e) => handleField('ageMonths', e.target.value)}
                     onBlur={handleBlur}
-                    className="mt-1 w-full border-0 bg-transparent p-0 text-[12px] text-darkgreen focus:outline-none"
+                    className="w-full min-h-11 border-0 bg-transparent px-0 py-2 text-[16px] text-darkgreen focus:outline-none"
                   >
                     {Array.from({ length: 12 }, (_, month) => (
                       <option key={month} value={month}>
@@ -240,23 +241,24 @@ export default function Onboarding() {
             </div>
 
             <div className="rounded-[20px] bg-white px-4 py-3 shadow-[0_6px_18px_rgba(46,94,62,0.08)] ring-1 ring-black/5">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100 text-green-700 shadow-inner">
-                  <FiMaximize2 size={20} aria-hidden="true" />
+              <div className="flex flex-col gap-2">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-green-100 text-green-700 shadow-inner">
+                  <FiMaximize2 size={18} aria-hidden="true" />
                 </div>
-                <div className="min-w-0 flex-1">
-                  <label className="block text-[14px] font-semibold text-darkgreen">{t('onboarding.heightLabel')}</label>
-                  <div className="mt-2 flex items-center gap-2">
+                <div className="w-full min-w-0">
+                  <label htmlFor="onboarding-height" className="block text-[14px] font-semibold leading-snug text-darkgreen">{t('onboarding.heightLabel')}</label>
+                  <div className="mt-1 flex items-center gap-2 border-b border-[#e3ebdf]">
                     <input
+                      id="onboarding-height"
                       type="text"
                       inputMode="decimal"
                       value={form.height}
                       onChange={(e) => handleField('height', e.target.value.replace(/[^0-9.]/g, ''))}
                       onBlur={handleBlur}
                       placeholder={t('onboarding.heightPlaceholder')}
-                      className="w-full min-w-0 border-0 bg-transparent p-0 text-[12px] text-darkgreen placeholder:text-gray-400 focus:outline-none"
+                      className="w-full min-w-0 min-h-11 border-0 bg-transparent px-0 py-2 text-[16px] text-darkgreen placeholder:text-gray-400 focus:outline-none"
                     />
-                    <span className="text-[12px] text-gray-500">{t('units.cm')}</span>
+                    <span className="shrink-0 text-sm text-gray-500">{t('units.cm')}</span>
                   </div>
                 </div>
               </div>
@@ -279,7 +281,7 @@ export default function Onboarding() {
                     onChange={(e) => handleField('weight', e.target.value.replace(/[^0-9.]/g, ''))}
                     onBlur={handleBlur}
                     placeholder={t('onboarding.weightPlaceholder')}
-                    className="w-full border-0 bg-transparent p-0 text-[16px] text-darkgreen placeholder:text-gray-400 focus:outline-none"
+                    className="w-full border-0 bg-transparent px-0 py-2.5 text-[16px] text-darkgreen placeholder:text-gray-400 focus:outline-none"
                   />
                   <span className="text-[12px] text-gray-500">{t('units.kg')}</span>
                 </div>
@@ -333,7 +335,7 @@ export default function Onboarding() {
                       <ActivityIcon className="text-green-700" size={36} aria-hidden="true" />
                     </div>
                     <div className="text-center text-[14px] font-semibold text-darkgreen">{t(`onboarding.activity.${key}.title`)}</div>
-                    <div className="mt-2 text-center text-[11px] leading-4 text-gray-600">{t(`onboarding.activity.${key}.desc`)}</div>
+                    <div className="mt-2 text-center text-xs leading-4 text-gray-600">{t(`onboarding.activity.${key}.desc`)}</div>
                   </motion.button>
                 );
               })}
@@ -366,7 +368,7 @@ export default function Onboarding() {
                       </span>
                     </div>
                     <div className="text-center text-[14px] font-semibold leading-5 text-darkgreen">{t(`onboarding.goals.${key}.title`)}</div>
-                    <div className="mt-2 text-center text-[11px] leading-4 text-gray-600">{t(`onboarding.goals.${key}.desc`)}</div>
+                    <div className="mt-2 text-center text-xs leading-4 text-gray-600">{t(`onboarding.goals.${key}.desc`)}</div>
                   </motion.button>
                 );
               })}

@@ -101,10 +101,10 @@ export default function FoodScanner() {
   }
 
   return (
-    <div className="min-h-screen bg-cream font-poppins text-darkgreen p-4 pb-32">
+    <div className="min-h-screen bg-cream font-poppins text-darkgreen p-4 pb-nav">
       <motion.div variants={stagger} initial="hidden" animate="show">
         <motion.div variants={fadeUp} className="flex items-start gap-3">
-          <motion.button type="button" whileTap={{ scale: 0.9 }} onClick={handleBack} aria-label={t('common.back')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
+          <motion.button type="button" whileTap={{ scale: 0.9 }} onClick={handleBack} aria-label={t('common.back')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
             <FiChevronLeft size={20} aria-hidden="true" />
           </motion.button>
           <div className="min-w-0 flex-1">
@@ -237,7 +237,7 @@ export default function FoodScanner() {
         <motion.div variants={fadeUp} className="mt-6">
           <div className="flex items-center justify-between px-1">
             <h3 className="font-semibold text-lg">{t('common.recentScans')}</h3>
-            <button type="button" onClick={() => navigate('/history')} className="text-green-600 font-medium">{t('common.viewAll')} ›</button>
+            <button type="button" onClick={() => navigate('/history')} className="-my-3 -mr-2 px-2 py-3 text-green-600 font-medium">{t('common.viewAll')} ›</button>
           </div>
           <div className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
             {scans && scans.length ? (

@@ -25,7 +25,7 @@ export default function LanguageToggle({ className = '' }) {
             aria-pressed={active}
             onClick={() => setLanguage(option.code)}
             whileTap={{ scale: 0.94 }}
-            className={`relative rounded-full px-3 py-1 text-sm font-medium transition-colors ${active ? 'text-white' : 'text-darkgreen hover:bg-green-50'}`}
+            className={`relative min-h-11 rounded-full px-4 text-sm font-medium transition-colors ${active ? 'text-white' : 'text-darkgreen hover:bg-green-50'}`}
           >
             {active && <motion.span layoutId={pillId} transition={spring} className="absolute inset-0 rounded-full bg-[#4CAF50] shadow-sm" />}
             <span className="relative">{t(option.key)}</span>

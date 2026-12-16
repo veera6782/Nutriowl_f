@@ -83,8 +83,8 @@ export default function Chat() {
   if (notice?.kind === 'error') noticeText = t('chat.networkError');
 
   return (
-    <div className="h-dvh overflow-hidden bg-cream font-poppins">
-      <div className="mx-auto flex h-full max-w-3xl flex-col px-4 pt-4 pb-28">
+    <div className="h-app overflow-hidden bg-cream font-poppins">
+      <div className="mx-auto flex h-full max-w-3xl flex-col px-4 pt-4 pb-nav">
         <header className="mb-3 flex shrink-0 items-center justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-2xl font-bold leading-tight text-green-800">{t('chat.title')}</h1>
@@ -123,7 +123,7 @@ export default function Chat() {
                 type="button"
                 onClick={handleNewChat}
                 disabled={sending}
-                className="inline-flex items-center gap-1 rounded-full bg-green-50 px-3 py-1.5 text-sm font-medium text-green-800 transition hover:bg-green-100 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-1 rounded-full bg-green-50 px-4 text-sm font-medium text-green-800 transition hover:bg-green-100 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <FiPlus aria-hidden="true" />
                 {t('chat.newChat')}

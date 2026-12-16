@@ -4,6 +4,8 @@ import { clearChat, toApiMessages } from './chatHistory';
 
 const AUTH_TOKEN_KEY = 'nutriowl_auth_token';
 const AUTH_EMAIL_KEY = 'nutriowl_auth_email';
+// 'parent' or 'child', as reported by the backend at sign-in.
+const AUTH_ROLE_KEY = 'nutriowl_auth_role';
 // The backend gives up on the AI provider after ~25s; allow for that plus network time.
 const CHAT_TIMEOUT_MS = 35000;
 
@@ -31,11 +33,16 @@ export function getCurrentEmail() {
   return localStorage.getItem(AUTH_EMAIL_KEY) || '';
 }
 
+export function isParentAccount() {
+  return localStorage.getItem(AUTH_ROLE_KEY) === 'parent';
+}
+
 // Ends the session on this device, including the signed-in user's saved chat and cached profile.
 export function clearSession() {
   clearChat(getCurrentEmail());
   localStorage.removeItem(AUTH_TOKEN_KEY);
   localStorage.removeItem(AUTH_EMAIL_KEY);
+  localStorage.removeItem(AUTH_ROLE_KEY);
   profileService.clearProfile();
 }
 
@@ -201,6 +208,7 @@ async function startSession(path, email, password) {
   }
   localStorage.setItem(AUTH_TOKEN_KEY, result.token);
   localStorage.setItem(AUTH_EMAIL_KEY, result.profile.email);
+  localStorage.setItem(AUTH_ROLE_KEY, result.role === 'parent' ? 'parent' : 'child');
   sessionExpired = false;
   return result.profile;
 }
@@ -251,6 +259,31 @@ export function updateGoal(id, patch) {
 
 export function updateGoalPreferences(preferences) {
   return request('/api/goals/preferences', { method: 'PATCH', body: JSON.stringify(preferences) });
+}
+
+// Diet plans (members aged 13+). The child sends their choices; the backend builds the plan
+// and keeps it from the child until the linked parent approves it.
+// Resolves to { eligible, minimumAge, hasParent, current, request }.
+export function getDietPlan() {
+  return request('/api/diet-plan');
+}
+
+// choices: { dietType, allergies, avoidFoods, mealsPerDay, mealTimes, goal }
+export function submitDietPlan(choices) {
+  return request('/api/diet-plan', { method: 'POST', body: JSON.stringify(choices) });
+}
+
+// Parent accounts only. Resolves to { children: [{ email, name, age, eligible, current, request }] }.
+export function getChildDietPlans() {
+  return request('/api/parent/diet-plans');
+}
+
+// decision: 'approve' | 'changes' (changes needs a note). requestId must be the plan the parent reviewed.
+export function decideDietPlan({ childEmail, requestId, decision, note = '' }) {
+  return request('/api/parent/diet-plans/decision', {
+    method: 'POST',
+    body: JSON.stringify({ childEmail, requestId, decision, note })
+  });
 }
 
 // Sends the conversation (oldest first, newest user message last) and resolves to
