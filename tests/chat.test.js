@@ -84,6 +84,15 @@ describe('apiClient.sendChat', () => {
     expect(JSON.parse(options.body)).toEqual({ messages: toApiMessages(conversation) });
   });
 
+  it('sends the selected language with the conversation', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { response: 'ग्रिल्ड मछली।', source: 'ai' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await apiClient.sendChat(conversation, 'hi');
+
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ messages: toApiMessages(conversation), language: 'hi' });
+  });
+
   it('omits the Authorization header entirely when signed out', async () => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, { response: 'Hi!', source: 'fallback' }));
     vi.stubGlobal('fetch', fetchMock);

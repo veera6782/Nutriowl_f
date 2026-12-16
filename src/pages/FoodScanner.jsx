@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FiCamera, FiImage } from 'react-icons/fi';
+import { motion, AnimatePresence } from 'motion/react';
+import { useNavigate } from 'react-router-dom';
+import { FiCamera, FiChevronLeft, FiImage } from 'react-icons/fi';
+import { fadeUp, spring, stagger } from '../components/motionPresets';
 import CameraPreview from '../components/CameraPreview';
 import UploadButton from '../components/UploadButton';
-import ScanButton from '../components/ScanButton';
 import TipsCard from '../components/TipsCard';
 import RecentScanCard from '../components/RecentScanCard';
-import BottomNavigation from '../components/BottomNavigation';
 import { useI18n } from '../i18n/LanguageContext';
 import { analyzeFood, preloadFoodModels } from '../services/foodService';
 
 export default function FoodScanner() {
-  const { t, locale } = useI18n();
+  const navigate = useNavigate();
+  const { t } = useI18n();
   const [tab, setTab] = useState('camera');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
@@ -47,6 +48,14 @@ export default function FoodScanner() {
       }
     };
   }, []);
+
+  function handleBack() {
+    if (window.history.state?.idx > 0) {
+      navigate(-1);
+      return;
+    }
+    navigate('/home', { replace: true });
+  }
 
   async function handleCapture(imageBlob) {
     setLoading(true);
@@ -93,53 +102,62 @@ export default function FoodScanner() {
 
   return (
     <div className="min-h-screen bg-cream font-poppins text-darkgreen p-4 pb-32">
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-        <div className="flex items-start justify-between">
-          <button aria-label={t('common.back')} className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center">{
-            '<'
-          }</button>
-          <div className="flex-1 mx-4">
-            <h1 className="text-3xl font-bold">{t('scanner.title')}</h1>
+      <motion.div variants={stagger} initial="hidden" animate="show">
+        <motion.div variants={fadeUp} className="flex items-start gap-3">
+          <motion.button type="button" whileTap={{ scale: 0.9 }} onClick={handleBack} aria-label={t('common.back')} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
+            <FiChevronLeft size={20} aria-hidden="true" />
+          </motion.button>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-3xl font-bold leading-tight">{t('scanner.title')}</h1>
             <p className="text-sm text-gray-600 mt-1">{t('scanner.subtitle')}</p>
           </div>
-          <div className="w-24 h-24 overflow-hidden rounded-full bg-[#edf8ed] p-1 shadow-[0_8px_16px_rgba(46,94,62,0.08)]">
+          <div className="h-20 w-20 shrink-0 overflow-hidden rounded-full bg-[#edf8ed] p-1 shadow-[0_8px_16px_rgba(46,94,62,0.08)]">
             <img src="/nutriowl_mascot_full.jpg" alt={t('common.mascotAlt')} className="h-full w-full object-cover rounded-full" />
           </div>
-        </div>
+        </motion.div>
 
-        <div className="mt-6 bg-white rounded-2xl shadow-sm p-2">
-          <div className="flex items-center gap-4">
-            <button onClick={() => setTab('camera')} className={`flex-1 py-3 rounded-lg ${tab === 'camera' ? 'bg-green-100 text-darkgreen' : 'text-gray-600'}`}>
-              <span className="inline-flex items-center gap-2 justify-center"><span className="bg-green-500 text-white p-1 rounded-full"><FiCamera size={16} aria-hidden="true" /></span> {t('scanner.camera')}</span>
-            </button>
-            <button onClick={() => setTab('upload')} className={`flex-1 py-3 rounded-lg ${tab === 'upload' ? 'bg-green-100 text-darkgreen' : 'text-gray-600'}`}>
-              <span className="inline-flex items-center gap-2 justify-center"><span className="bg-transparent text-darkgreen p-1 rounded-full"><FiImage size={18} aria-hidden="true" /></span> {t('scanner.upload')}</span>
-            </button>
+        <motion.div variants={fadeUp} className="mt-6 bg-white rounded-2xl shadow-sm p-2">
+          <div className="flex items-center gap-2" role="tablist">
+            {[
+              ['camera', FiCamera, t('scanner.camera')],
+              ['upload', FiImage, t('scanner.upload')]
+            ].map(([key, Icon, label]) => (
+              <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`relative flex-1 rounded-lg py-3 transition-colors ${tab === key ? 'text-darkgreen' : 'text-gray-600'}`}>
+                {/* Highlight slides between the two tabs. */}
+                {tab === key && <motion.span layoutId="scanner-tab" transition={spring} className="absolute inset-0 rounded-lg bg-green-100" />}
+                <span className="relative inline-flex items-center justify-center gap-2">
+                  <span className={`rounded-full p-1 transition-colors ${tab === key ? 'bg-green-500 text-white' : 'text-darkgreen'}`}><Icon size={16} aria-hidden="true" /></span>
+                  {label}
+                </span>
+              </button>
+            ))}
           </div>
 
           <div className="mt-4">
             <AnimatePresence mode="wait">
               {tab === 'camera' ? (
-                <motion.div key="camera" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <motion.div key="camera" initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 16 }} transition={{ duration: 0.2 }}>
                   <CameraPreview onCapture={handleCapture} uploadedImage={uploadedImage} setUploadedImage={setUploadedImage} />
                 </motion.div>
               ) : (
-                <motion.div key="upload" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <motion.div key="upload" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.2 }}>
                   <UploadButton onCapture={handleCapture} uploadedImage={uploadedImage} setUploadedImage={setUploadedImage} />
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
-        </div>
+        </motion.div>
 
-        {scanFailed && (
-          <div role="alert" className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-            {t('scanner.error')}
-          </div>
-        )}
+        <AnimatePresence>
+          {scanFailed && (
+            <motion.div role="alert" initial={{ opacity: 0, x: 0 }} animate={{ opacity: 1, x: [0, -6, 6, -3, 3, 0] }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }} className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+              {t('scanner.error')}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {result && (
-          <section aria-labelledby="scan-results-title" className="mt-6 rounded-2xl bg-white p-5 shadow-sm">
+          <motion.section key={result.food ?? 'result'} variants={stagger} initial="hidden" animate="show" aria-labelledby="scan-results-title" className="mt-6 rounded-2xl bg-white p-5 shadow-sm">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 id="scan-results-title" className="text-xl font-bold text-darkgreen">{result.food || t('scanner.nutritionDetails')}</h2>
@@ -149,10 +167,10 @@ export default function FoodScanner() {
                 </p>
               </div>
               {result.healthScore != null && (
-                <div className="shrink-0 rounded-xl bg-green-50 px-3 py-2 text-center">
+                <motion.div initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 400, damping: 15, delay: 0.2 }} className="shrink-0 rounded-xl bg-green-50 px-3 py-2 text-center">
                   <div className="text-lg font-bold text-green-800">{result.healthScore}</div>
                   <div className="text-xs text-gray-600">{t('scanner.healthScore')}</div>
-                </div>
+                </motion.div>
               )}
             </div>
 
@@ -178,12 +196,12 @@ export default function FoodScanner() {
                 ['fiber', result.fiber, 'g'],
                 ['sodium', result.sodium, 'mg']
               ].map(([nutrient, value, unit]) => (
-                <div key={nutrient} className="rounded-xl bg-[#f6f8f2] px-3 py-3">
+                <motion.div key={nutrient} variants={fadeUp} className="rounded-xl bg-[#f6f8f2] px-3 py-3">
                   <div className="text-xs text-gray-600">{t(`nutrients.${nutrient}`)}</div>
                   <div className="mt-1 font-semibold text-darkgreen">
                     {value == null || value === '' ? t('common.notAvailable') : `${value} ${t(`units.${unit}`)}`}
                   </div>
-                </div>
+                </motion.div>
               ))}
             </div>
 
@@ -209,48 +227,48 @@ export default function FoodScanner() {
                 </div>
               ))}
             </div>
-          </section>
+          </motion.section>
         )}
 
-        <div className="mt-6">
+        <motion.div variants={fadeUp} className="mt-6">
           <TipsCard />
-        </div>
+        </motion.div>
 
-        <div className="mt-6">
+        <motion.div variants={fadeUp} className="mt-6">
           <div className="flex items-center justify-between px-1">
             <h3 className="font-semibold text-lg">{t('common.recentScans')}</h3>
-            <button className="text-green-600 font-medium">{t('common.viewAll')} ›</button>
+            <button type="button" onClick={() => navigate('/history')} className="text-green-600 font-medium">{t('common.viewAll')} ›</button>
           </div>
-          <div className="mt-3 flex gap-3 overflow-x-auto py-2">
+          <div className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
             {scans && scans.length ? (
               scans.slice(0,5).map(item => (
-                <RecentScanCard key={item.id} item={{ id: item.id, food: item.name || item.food || t('common.unknown'), calories: item.calories || 0, time: new Date(item.timestamp).toLocaleString(locale), image: item.image || '/placeholder1.jpg' }} />
+                <RecentScanCard key={item.id} compact onClick={() => navigate('/history')} item={{ food: item.name || item.food || t('common.unknown'), calories: item.calories || 0, timestamp: item.timestamp, image: item.image }} />
               ))
             ) : (
-              <div className="bg-white rounded-2xl p-4 shadow-sm text-gray-600">{t('scanner.noRecent')}</div>
+              <div className="w-full bg-white rounded-2xl p-4 shadow-sm text-gray-600">{t('scanner.noRecent')}</div>
             )}
           </div>
-        </div>
+        </motion.div>
       </motion.div>
 
       <AnimatePresence>{loading && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/40 flex items-center justify-center z-40">
-          <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} className="bg-white rounded-xl p-6 w-80 flex flex-col items-center gap-4">
-            <div className="w-32 h-32 overflow-hidden rounded-full bg-[#edf8ed] p-2 shadow-[0_8px_16px_rgba(46,94,62,0.08)]">
+          <motion.div initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95 }} transition={spring} className="bg-white rounded-2xl p-6 w-[min(20rem,calc(100%-2rem))] flex flex-col items-center gap-4">
+            <motion.div animate={{ rotate: [0, -6, 6, 0], y: [0, -6, 0] }} transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }} className="w-32 h-32 overflow-hidden rounded-full bg-[#edf8ed] p-2 shadow-[0_8px_16px_rgba(46,94,62,0.08)]">
               <img src="/nutriowl_mascot_full.jpg" alt={t('common.mascotAlt')} className="h-full w-full object-cover rounded-full" />
-            </div>
+            </motion.div>
             <div className="text-center">
               <p className="font-semibold">{t('scanner.analyzing')}</p>
               <p className="text-sm text-gray-600 mt-1">{t('scanner.mayTakeMoment')}</p>
             </div>
             <div className="w-full bg-gray-100 rounded-full h-3 overflow-hidden">
-              <motion.div className="h-3 bg-green-400" initial={{ width: '0%' }} animate={{ width: '80%' }} transition={{ repeat: Infinity, duration: 1.6 }} />
+              {/* Indeterminate bar: a segment sweeping across. */}
+              <motion.div className="h-3 w-2/5 rounded-full bg-green-400" initial={{ x: '-100%' }} animate={{ x: '250%' }} transition={{ repeat: Infinity, duration: 1.2, ease: 'easeInOut' }} />
             </div>
           </motion.div>
         </motion.div>
       )}</AnimatePresence>
 
-      <BottomNavigation active="scan" />
     </div>
   );
 }

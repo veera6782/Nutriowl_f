@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { FiCamera, FiMessageCircle, FiTarget, FiUser } from 'react-icons/fi';
-import BottomNavigation from '../components/BottomNavigation';
-import GoalCard from '../components/GoalCard';
+import { fadeUp, hoverLift, softSpring, spring, stagger, tap } from '../components/motionPresets';
 import RecentScanCard from '../components/RecentScanCard';
 import TipsCard from '../components/TipsCard';
 import { useI18n } from '../i18n/LanguageContext';
@@ -12,7 +12,7 @@ import profileService from '../services/profileService';
 
 export default function Home() {
   const navigate = useNavigate();
-  const { t, locale, goalTitle, goalUnit } = useI18n();
+  const { t, goalTitle, goalUnit } = useI18n();
   const [profile, setProfile] = useState(() => profileService.loadProfile());
   const [goals, setGoals] = useState([]);
   const [scans, setScans] = useState([]);
@@ -49,105 +49,114 @@ export default function Home() {
 
   const dailyGoals = goals.filter(g => g.daily);
   const displayName = profile?.name?.trim() || t('home.friend');
+  const percent = g => (g.target ? Math.min(100, Math.round((g.progress / g.target) * 100)) : 0);
+  const featured = dailyGoals[0];
+
+  const actions = [
+    { key: 'scan', icon: FiCamera, tint: 'bg-green-50 text-green-700', title: t('home.scanTitle'), desc: t('home.scanDesc'), onClick: handleScanClick },
+    { key: 'goals', icon: FiTarget, tint: 'bg-orange-50 text-orange-600', title: t('home.goalsTitle'), desc: t('home.goalsDesc'), onClick: () => navigate('/goals') },
+    { key: 'chat', icon: FiMessageCircle, tint: 'bg-purple-50 text-purple-700', title: t('home.chatTitle'), desc: t('home.chatDesc'), onClick: () => navigate('/chat') },
+    { key: 'profile', icon: FiUser, tint: 'bg-green-50 text-green-700', title: t('home.profileTitle'), desc: t('home.profileDesc'), onClick: () => navigate('/profile') }
+  ];
 
   return (
-    <div className="min-h-screen bg-cream font-poppins text-darkgreen p-4 pb-32">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">{t('home.greeting', { name: displayName })}</h1>
+    <motion.div variants={stagger} initial="hidden" animate="show" className="min-h-screen bg-cream font-poppins text-darkgreen p-4 pb-32">
+      <motion.div variants={fadeUp} className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-3xl font-bold leading-tight">{t('home.greeting', { name: displayName })}</h1>
           <p className="text-sm text-gray-600 mt-1">{t('home.taglineBefore')}<span className="text-green-600">{t('home.taglineHighlight')}</span>{t('home.taglineAfter')}</p>
         </div>
-        <div className="w-28 h-28">
-          <img src="/nutriowl_mascot_full.jpg" alt={t('common.mascotAlt')} className="w-full h-full object-contain" />
-        </div>
-      </div>
+        {/* Gentle idle bob for the mascot. */}
+        <motion.div
+          animate={{ y: [0, -5, 0] }}
+          transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+          className="h-24 w-24 shrink-0 overflow-hidden rounded-full bg-[#edf8ed] p-1 shadow-[0_8px_16px_rgba(46,94,62,0.08)]"
+        >
+          <img src="/nutriowl_mascot_full.jpg" alt={t('common.mascotAlt')} className="h-full w-full rounded-full object-cover" />
+        </motion.div>
+      </motion.div>
 
-      <div className="mt-6">
-        {/* Show first daily goal in prominent card (keeps original design) */}
-        {dailyGoals.length ? (
-          <div className="bg-white rounded-2xl shadow-sm p-4">
-            <div className="flex items-center justify-between">
-              <div>
+      <motion.div variants={fadeUp} className="mt-6">
+        {featured ? (
+          <motion.button type="button" onClick={() => navigate('/goals')} whileTap={{ scale: 0.98 }} className="block w-full bg-white rounded-2xl shadow-sm p-4 text-left">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
                 <div className="font-semibold text-lg">{t('home.todaysGoal')}</div>
-                <div className="text-sm text-gray-600 mt-1">{goalTitle(dailyGoals[0])}</div>
+                <div className="text-sm text-gray-600 mt-1">{goalTitle(featured)}</div>
               </div>
-              <div className="text-right">
-                <div className="text-2xl font-bold text-green-600">{dailyGoals[0].progress}/{dailyGoals[0].target}</div>
-                <div className="text-sm text-gray-600">{goalUnit(dailyGoals[0].unit)}</div>
-              </div>
-            </div>
-
-            <div className="mt-4">
-              <div className="w-full bg-gray-100 h-3 rounded-full overflow-hidden">
-                <div className="h-3 bg-green-500" style={{ width: `${dailyGoals[0].target ? Math.round((dailyGoals[0].progress / dailyGoals[0].target) * 100) : 0}%` }} />
+              <div className="shrink-0 text-right">
+                <div className="text-2xl font-bold text-green-600">{featured.progress}/{featured.target}</div>
+                <div className="text-sm text-gray-600">{goalUnit(featured.unit)}</div>
               </div>
             </div>
-          </div>
+            <div className="mt-4 w-full bg-gray-100 h-3 rounded-full overflow-hidden">
+              <motion.div className="h-3 rounded-full bg-green-500" initial={{ width: 0 }} animate={{ width: `${percent(featured)}%` }} transition={{ ...softSpring, delay: 0.25 }} />
+            </div>
+          </motion.button>
         ) : (
           <div className="bg-white rounded-2xl shadow-sm p-4 text-gray-600">{t('home.noGoals')}</div>
         )}
-      </div>
+      </motion.div>
 
-      <div className="mt-4 grid grid-cols-4 gap-3">
-        <button onClick={handleScanClick} className="bg-white rounded-xl p-3 flex flex-col items-center text-sm shadow-sm">
-          <div className="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center text-green-700"><FiCamera size={22} aria-hidden="true" /></div>
-          <div className="mt-2">{t('home.scanTitle')}</div>
-          <div className="text-xs text-gray-500">{t('home.scanDesc')}</div>
-        </button>
-        <button onClick={() => navigate('/goals')} className="bg-white rounded-xl p-3 flex flex-col items-center text-sm shadow-sm">
-          <div className="w-12 h-12 rounded-full bg-orange-50 flex items-center justify-center text-orange-600"><FiTarget size={22} aria-hidden="true" /></div>
-          <div className="mt-2">{t('home.goalsTitle')}</div>
-          <div className="text-xs text-gray-500">{t('home.goalsDesc')}</div>
-        </button>
-        <button onClick={() => navigate('/chat')} className="bg-white rounded-xl p-3 flex flex-col items-center text-sm shadow-sm">
-          <div className="w-12 h-12 rounded-full bg-purple-50 flex items-center justify-center text-purple-700"><FiMessageCircle size={22} aria-hidden="true" /></div>
-          <div className="mt-2">{t('home.chatTitle')}</div>
-          <div className="text-xs text-gray-500">{t('home.chatDesc')}</div>
-        </button>
-        <button onClick={() => navigate('/profile')} className="bg-white rounded-xl p-3 flex flex-col items-center text-sm shadow-sm">
-          <div className="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center text-green-700"><FiUser size={22} aria-hidden="true" /></div>
-          <div className="mt-2">{t('home.profileTitle')}</div>
-          <div className="text-xs text-gray-500">{t('home.profileDesc')}</div>
-        </button>
-      </div>
+      <motion.div variants={stagger} className="mt-4 grid grid-cols-4 gap-2">
+        {actions.map(action => {
+          const Icon = action.icon;
+          return (
+            <motion.button
+              key={action.key}
+              type="button"
+              variants={fadeUp}
+              whileHover={hoverLift}
+              whileTap={tap}
+              transition={spring}
+              onClick={action.onClick}
+              className="flex min-w-0 flex-col items-center rounded-xl bg-white px-1 py-3 text-center text-sm shadow-sm"
+            >
+              <div className={`flex h-11 w-11 items-center justify-center rounded-full ${action.tint}`}><Icon size={21} aria-hidden="true" /></div>
+              <div className="mt-2 font-medium leading-tight">{action.title}</div>
+              <div className="mt-0.5 text-[11px] leading-tight text-gray-500">{action.desc}</div>
+            </motion.button>
+          );
+        })}
+      </motion.div>
 
-      <div className="mt-6 bg-white rounded-2xl p-4 shadow-sm">
+      <motion.div variants={fadeUp} className="mt-6 bg-white rounded-2xl p-4 shadow-sm">
         <div className="flex items-center justify-between">
           <h3 className="font-semibold text-lg">{t('home.summary')}</h3>
-          <button onClick={() => navigate('/goals')} className="text-green-600 text-sm">{t('common.viewAll')}</button>
+          <button type="button" onClick={() => navigate('/goals')} className="text-green-600 text-sm">{t('common.viewAll')}</button>
         </div>
 
-        <div className="mt-4 grid grid-cols-3 gap-3">
-          {/* Reuse GoalCard for summary small cards (non-interactive) */}
-          {dailyGoals.slice(0,3).map(g => (
-            <div key={g.id} className="bg-green-50 rounded-xl p-3 text-center">
-              <div className="font-semibold">{goalTitle(g)}</div>
-              <div className="text-2xl font-bold text-green-600 mt-2">{g.target ? Math.round((g.progress / g.target) * 100) : 0}%</div>
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {dailyGoals.slice(0, 3).map(g => (
+            <div key={g.id} className="flex flex-col rounded-xl bg-green-50 p-3 text-center">
+              <div className="flex-1 text-sm font-semibold leading-snug">{goalTitle(g)}</div>
+              <div className="text-2xl font-bold text-green-600 mt-2">{percent(g)}%</div>
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white">
+                <motion.div className="h-full rounded-full bg-green-500" initial={{ width: 0 }} animate={{ width: `${percent(g)}%` }} transition={{ ...softSpring, delay: 0.35 }} />
+              </div>
               <div className="text-xs text-gray-600 mt-1">{g.progress}/{g.target}</div>
             </div>
           ))}
         </div>
-      </div>
+      </motion.div>
 
-      <div className="mt-6">
+      <motion.div variants={fadeUp} className="mt-6">
         <div className="flex items-center justify-between px-1">
           <h3 className="font-semibold text-lg">{t('common.recentScans')}</h3>
-          <button onClick={handleViewAllScans} className="text-green-600 font-medium">{t('common.viewAll')} ›</button>
+          <button type="button" onClick={handleViewAllScans} className="text-green-600 font-medium">{t('common.viewAll')} ›</button>
         </div>
-        <div className="mt-3 flex gap-3 overflow-x-auto py-2">
-          {scans.length ? scans.slice(0,5).map(item => (
-            <RecentScanCard key={item.id} item={{ id: item.id, food: item.name || item.food || t('common.unknown'), calories: item.calories || 0, time: item.time || new Date(item.timestamp).toLocaleString(locale), image: item.image || '/placeholder1.jpg' }} />
+        <div className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
+          {scans.length ? scans.slice(0, 5).map(item => (
+            <RecentScanCard key={item.id} compact onClick={handleViewAllScans} item={{ food: item.name || item.food || t('common.unknown'), calories: item.calories || 0, timestamp: item.timestamp, time: item.time, image: item.image }} />
           )) : (
-            <div className="bg-white rounded-2xl p-6 shadow-sm w-full text-center text-gray-600">{t('home.emptyScans')}<div className="mt-3"><button onClick={handleScanClick} className="px-4 py-2 bg-green-600 text-white rounded-lg">{t('home.scanFirst')}</button></div></div>
+            <div className="bg-white rounded-2xl p-6 shadow-sm w-full text-center text-gray-600">{t('home.emptyScans')}<div className="mt-3"><motion.button type="button" whileTap={tap} onClick={handleScanClick} className="px-4 py-2 bg-green-600 text-white rounded-lg">{t('home.scanFirst')}</motion.button></div></div>
           )}
         </div>
-      </div>
+      </motion.div>
 
-      <div className="mt-6">
+      <motion.div variants={fadeUp} className="mt-6">
         <TipsCard />
-      </div>
-
-      <BottomNavigation active="home" />
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

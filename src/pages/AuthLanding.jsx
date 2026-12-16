@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import { FiLock, FiMail } from 'react-icons/fi';
 import LanguageToggle from '../components/LanguageToggle';
+import HeroMascot from '../components/HeroMascot';
 import { useI18n } from '../i18n/LanguageContext';
 import profileService from '../services/profileService';
 import * as apiClient from '../services/apiClient';
@@ -72,17 +74,15 @@ export default function AuthLanding() {
           <div className="absolute right-0 top-0 h-24 w-24 rounded-full bg-[#e5f5de] blur-xl" />
 
           <div className="relative flex items-center justify-between gap-4">
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <p className="text-[13px] font-semibold uppercase tracking-[0.2em] text-[#5d7e66]">
                 {mode ? (mode === 'signup' ? t('auth.eyebrowCreate') : t('auth.eyebrowBack')) : t('auth.eyebrowWelcome')}
               </p>
-              <h1 className="mt-2 whitespace-pre-line text-[2.8rem] font-bold leading-[0.94] tracking-[-0.06em] text-darkgreen">
+              <h1 className="mt-2 whitespace-pre-line text-[clamp(2.1rem,10vw,2.8rem)] font-bold leading-[0.94] tracking-[-0.06em] text-darkgreen">
                 {mode === 'signin' ? t('auth.headingBack') : t('auth.headingStart')}
               </h1>
             </div>
-            <div className="w-[150px] shrink-0 overflow-hidden rounded-full bg-[#f4f9f2] p-1 shadow-[0_8px_20px_rgba(46,94,62,0.08)]">
-              <img src="/nutriowl_mascot_full.jpg" alt={t('common.mascotAlt')} className="h-full w-full object-contain" />
-            </div>
+            <HeroMascot size="w-[clamp(96px,30vw,130px)]" />
           </div>
         </div>
 
@@ -100,25 +100,28 @@ export default function AuthLanding() {
           </p>
         )}
 
+        <AnimatePresence mode="wait" initial={false}>
         {!mode ? (
-          <div className="mt-7 space-y-3">
-            <button
+          <motion.div key="choose" initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.2 }} className="mt-7 space-y-3">
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.97 }}
               onClick={() => changeMode('signup')}
               className="flex w-full items-center justify-center rounded-[18px] bg-[#4CAF50] px-4 py-4 text-base font-semibold text-white shadow-[0_10px_20px_rgba(76,175,80,0.28)] transition hover:bg-[#3f9d45]"
             >
               {t('auth.signUp')}
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.97 }}
               onClick={() => changeMode('signin')}
               className="flex w-full items-center justify-center rounded-[18px] border border-[#bfd7c1] bg-white px-4 py-4 text-base font-semibold text-darkgreen shadow-[0_8px_20px_rgba(46,94,62,0.07)] transition hover:bg-[#f4f9f2]"
             >
               {t('auth.signIn')}
-            </button>
-          </div>
+            </motion.button>
+          </motion.div>
         ) : (
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <motion.form key="form" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.2 }} onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
               <label htmlFor="auth-email" className="mb-2 block text-sm font-semibold">{t('auth.email')}</label>
               <div className="flex items-center gap-3 rounded-[18px] bg-white px-4 py-3 shadow-sm ring-1 ring-[#dfe8da]">
@@ -152,8 +155,9 @@ export default function AuthLanding() {
                 />
               </div>
             </div>
+            <AnimatePresence initial={false}>
             {mode === 'signup' && (
-              <div>
+              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
                 <label htmlFor="auth-confirm-password" className="mb-2 block text-sm font-semibold">{t('auth.confirmPassword')}</label>
                 <div className="flex items-center gap-3 rounded-[18px] bg-white px-4 py-3 shadow-sm ring-1 ring-[#dfe8da]">
                   <FiLock className="shrink-0 text-green-700" aria-hidden="true" />
@@ -169,16 +173,22 @@ export default function AuthLanding() {
                     className="w-full bg-transparent text-base outline-none"
                   />
                 </div>
-              </div>
+              </motion.div>
             )}
-            {error && <p role="alert" className="text-sm text-red-600">{error.key ? t(error.key) : error.text}</p>}
-            <button
+            </AnimatePresence>
+            {error && (
+              <motion.p key={error.key || error.text} role="alert" initial={{ opacity: 0, x: 0 }} animate={{ opacity: 1, x: [0, -6, 6, -3, 3, 0] }} transition={{ duration: 0.35 }} className="text-sm text-red-600">
+                {error.key ? t(error.key) : error.text}
+              </motion.p>
+            )}
+            <motion.button
               type="submit"
+              whileTap={{ scale: 0.97 }}
               disabled={submitting}
               className="flex w-full items-center justify-center rounded-[18px] bg-[#4CAF50] px-4 py-4 text-base font-semibold text-white shadow-[0_10px_20px_rgba(76,175,80,0.28)] transition hover:bg-[#3f9d45] disabled:cursor-wait disabled:opacity-60"
             >
               {submitting ? t('auth.pleaseWait') : mode === 'signup' ? t('auth.createAccount') : t('auth.signIn')}
-            </button>
+            </motion.button>
             <button
               type="button"
               onClick={() => changeMode(null)}
@@ -186,8 +196,9 @@ export default function AuthLanding() {
             >
               {t('common.back')}
             </button>
-          </form>
+          </motion.form>
         )}
+        </AnimatePresence>
 
         {!mode && (
           <p className="mt-6 px-1 text-[13px] leading-5 text-gray-600">

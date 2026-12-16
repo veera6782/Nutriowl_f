@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
+import { motion } from 'motion/react';
 import { useI18n } from '../i18n/LanguageContext';
 
 // Styling for the light Markdown the assistant uses (paragraphs, lists, bold, links).
@@ -36,7 +37,15 @@ export default function ChatMessage({ message }) {
       : 'bg-white text-gray-800 rounded-bl-none';
 
   return (
-    <div className={`mb-4 flex w-full ${isUser ? 'justify-end' : 'justify-start'}`}>
+    <motion.div
+      layout="position"
+      initial={{ opacity: 0, y: 12, scale: 0.96, x: isUser ? 12 : -12 }}
+      animate={{ opacity: 1, y: 0, scale: 1, x: 0 }}
+      exit={{ opacity: 0, scale: 0.96 }}
+      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+      style={{ originX: isUser ? 1 : 0 }}
+      className={`mb-4 flex w-full ${isUser ? 'justify-end' : 'justify-start'}`}
+    >
       {!isUser && <OwlAvatar />}
 
       <div className={`max-w-[78%] ${isUser ? 'text-right' : 'text-left'}`}>
@@ -59,22 +68,33 @@ export default function ChatMessage({ message }) {
         </div>
       </div>
 
-      {isUser && <div className="ml-3 h-10 w-10 flex-shrink-0" aria-hidden />}
-    </div>
+    </motion.div>
   );
 }
 
 export function TypingIndicator() {
   const { t } = useI18n();
   return (
-    <div className="mb-4 flex w-full justify-start" role="status">
+    <motion.div
+      className="mb-4 flex w-full justify-start"
+      role="status"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, transition: { duration: 0.1 } }}
+    >
       <OwlAvatar />
-      <div className="inline-flex items-center gap-1 rounded-2xl rounded-bl-none bg-white p-4 shadow-sm">
+      <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-none bg-white p-4 shadow-sm">
         <span className="sr-only">{t('chat.thinking')}</span>
-        {[0, 150, 300].map(delay => (
-          <span key={delay} className="h-2 w-2 animate-bounce rounded-full bg-green-500" style={{ animationDelay: `${delay}ms` }} aria-hidden="true" />
+        {[0, 0.15, 0.3].map(delay => (
+          <motion.span
+            key={delay}
+            className="h-2 w-2 rounded-full bg-green-500"
+            animate={{ y: [0, -5, 0], opacity: [0.5, 1, 0.5] }}
+            transition={{ duration: 0.9, repeat: Infinity, delay, ease: 'easeInOut' }}
+            aria-hidden="true"
+          />
         ))}
       </div>
-    </div>
+    </motion.div>
   );
 }

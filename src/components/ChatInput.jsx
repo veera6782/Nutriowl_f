@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { motion } from 'motion/react';
 import { useI18n } from '../i18n/LanguageContext';
 
 export default function ChatInput({ onSend, disabled = false }) {
@@ -38,8 +39,12 @@ export default function ChatInput({ onSend, disabled = false }) {
           aria-label={t('chat.inputAria')}
           className="min-h-10 min-w-0 flex-1 resize-none rounded-full bg-transparent px-3 py-2 text-sm text-gray-800 placeholder-gray-500 focus:outline-none"
         />
-        <button
+        <motion.button
           type="button"
+          whileTap={{ scale: 0.85 }}
+          // Grows slightly once there is something to send.
+          animate={{ scale: text.trim() && !disabled ? 1.06 : 1 }}
+          transition={{ type: 'spring', stiffness: 500, damping: 25 }}
           onClick={send}
           disabled={!text.trim() || disabled}
           aria-label={t('chat.send')}
@@ -49,7 +54,7 @@ export default function ChatInput({ onSend, disabled = false }) {
             <line x1="22" y1="2" x2="11" y2="13"></line>
             <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
           </svg>
-        </button>
+        </motion.button>
       </div>
     </div>
   );

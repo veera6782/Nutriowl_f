@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FiArrowRight, FiHeart, FiTrendingUp } from 'react-icons/fi';
 import LanguageToggle from '../components/LanguageToggle';
+import HeroMascot from '../components/HeroMascot';
 import { useI18n } from '../i18n/LanguageContext';
 import profileService from '../services/profileService';
 import * as apiClient from '../services/apiClient';
@@ -62,7 +63,7 @@ export default function GrowthSummary() {
           <div className="absolute -left-6 top-10 h-20 w-20 rounded-full bg-[#dff2de] blur-xl" />
           <div className="absolute right-0 top-0 h-24 w-24 rounded-full bg-[#e5f5de] blur-xl" />
           <div className="relative flex items-center justify-between gap-4">
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <p className="text-[13px] font-semibold uppercase tracking-[0.2em] text-[#5d7e66]">
                 {t('growth.eyebrow')}
               </p>
@@ -75,9 +76,7 @@ export default function GrowthSummary() {
                   : t('growth.ageYearsOnly', { age: profile.age })}
               </p>
             </div>
-            <div className="w-[116px] shrink-0 overflow-hidden rounded-full bg-[#f4f9f2] p-1 shadow-[0_8px_20px_rgba(46,94,62,0.08)]">
-              <img src="/nutriowl_mascot_full.jpg" alt={t('common.mascotAlt')} className="h-full w-full object-contain" />
-            </div>
+            <HeroMascot size="w-[clamp(90px,28vw,116px)]" />
           </div>
         </div>
 

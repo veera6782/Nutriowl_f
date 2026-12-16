@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import ScanButton from './ScanButton';
 import useCamera from '../hooks/useCamera';
 import { useI18n } from '../i18n/LanguageContext';
@@ -51,7 +51,14 @@ export default function CameraPreview({ onCapture, uploadedImage, setUploadedIma
         </div>
 
         <div className="absolute bottom-6 left-0 right-0 flex items-center justify-center">
-          <motion.div whileTap={{ scale: 0.95 }}>
+          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.9 }} className="relative">
+            {/* Soft ring pulsing outward to draw the eye to the shutter. */}
+            <motion.span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-full bg-green-400"
+              animate={{ scale: [1, 1.45], opacity: [0.45, 0] }}
+              transition={{ duration: 1.8, repeat: Infinity, ease: 'easeOut' }}
+            />
             <ScanButton onClick={handleCapture} />
           </motion.div>
         </div>

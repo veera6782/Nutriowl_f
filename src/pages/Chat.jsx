@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import { FiPlus } from 'react-icons/fi';
 import ChatMessage, { TypingIndicator } from '../components/ChatMessage';
 import ChatInput from '../components/ChatInput';
 import { useI18n } from '../i18n/LanguageContext';
 import * as apiClient from '../services/apiClient';
 import { loadChat, saveChat } from '../services/chatHistory';
-import BottomNavigation from '../components/BottomNavigation';
 
 function makeId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -50,7 +50,7 @@ export default function Chat() {
     setSending(true);
     setNotice(null);
     try {
-      const { response, source, sessionExpired } = await apiClient.sendChat(history);
+      const { response, source, sessionExpired } = await apiClient.sendChat(history, language);
       setMessages(current => [...current, makeMessage('assistant', response, source)]);
       // The reply came from an anonymous retry after the stored token was rejected.
       if (sessionExpired) setSignedOut(true);
@@ -83,29 +83,38 @@ export default function Chat() {
   if (notice?.kind === 'error') noticeText = t('chat.networkError');
 
   return (
-    <div className="h-dvh overflow-hidden bg-cream">
-      <div className="mx-auto flex h-full max-w-3xl flex-col px-6 pt-6 pb-28">
-        <header className="mb-4 flex shrink-0 items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-green-800">{t('chat.title')}</h1>
-            <p className="text-gray-600">{t('chat.subtitle')}</p>
+    <div className="h-dvh overflow-hidden bg-cream font-poppins">
+      <div className="mx-auto flex h-full max-w-3xl flex-col px-4 pt-4 pb-28">
+        <header className="mb-3 flex shrink-0 items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold leading-tight text-green-800">{t('chat.title')}</h1>
+            <p className="text-sm text-gray-600">{t('chat.subtitle')}</p>
           </div>
-          <div className="w-28 h-28 overflow-hidden rounded-full bg-[#edf8ed] p-1 shadow-[0_8px_16px_rgba(46,94,62,0.08)]">
+          <motion.div
+            animate={{ y: [0, -4, 0] }}
+            transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+            className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-[#edf8ed] p-1 shadow-[0_8px_16px_rgba(46,94,62,0.08)]">
             <img src="/nutriowl_mascot_full.jpg" alt={t('common.mascotAlt')} className="w-full h-full object-cover rounded-full" />
-          </div>
+          </motion.div>
         </header>
 
-        <section className="mb-4 shrink-0 rounded-2xl bg-green-50 p-4 shadow-inner">
-          <div className="flex items-start gap-4">
-            <div className="h-12 w-12 overflow-hidden rounded-full bg-white p-1 shadow-sm">
-              <img src="/nutriowl_mascot_full.jpg" alt={t('common.mascotAlt')} className="h-full w-full rounded-full object-cover" />
-            </div>
-            <div className="flex-1">
-              <div className="font-semibold text-green-800">{t('chat.greeting')}</div>
-              <div className="text-gray-600">{t('chat.intro')}</div>
-            </div>
-          </div>
-        </section>
+        {/* The welcome card folds away once a conversation starts, leaving room for messages. */}
+        <AnimatePresence initial={false}>
+          {messages.length === 0 && (
+            <motion.section
+              key="intro"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="shrink-0 overflow-hidden"
+            >
+              <div className="mb-3 rounded-2xl bg-green-50 p-4 shadow-inner">
+                <div className="font-semibold text-green-800">{t('chat.greeting')}</div>
+                <div className="text-sm text-gray-600">{t('chat.intro')}</div>
+              </div>
+            </motion.section>
+          )}
+        </AnimatePresence>
 
         <div className="flex min-h-0 flex-1 flex-col rounded-2xl bg-white p-4 shadow-sm">
           {messages.length > 0 && (
@@ -123,10 +132,13 @@ export default function Chat() {
           )}
 
           <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto py-2" aria-live="polite">
-            {messages.map(m => (
-              <ChatMessage key={m.id} message={m} />
-            ))}
-            {sending && <TypingIndicator />}
+            {/* initial={false}: saved history appears at once; only new messages animate in. */}
+            <AnimatePresence initial={false}>
+              {messages.map(m => (
+                <ChatMessage key={m.id} message={m} />
+              ))}
+              {sending && <TypingIndicator key="typing" />}
+            </AnimatePresence>
             {signedOut && (
               <p role="status" className="mx-auto mb-4 max-w-[90%] rounded-full bg-gray-100 px-4 py-2 text-center text-xs text-gray-600">
                 {t('chat.signedOut')}{' '}
@@ -153,7 +165,6 @@ export default function Chat() {
           </div>
         </div>
 
-        <BottomNavigation active="chat" />
       </div>
     </div>
   );

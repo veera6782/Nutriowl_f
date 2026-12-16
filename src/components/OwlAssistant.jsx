@@ -1,18 +1,28 @@
-import React, { useEffect } from 'react';
-import { motion } from 'framer-motion';
+import React from 'react';
+import { motion } from 'motion/react';
 import { useI18n } from '../i18n/LanguageContext';
 
-export default function OwlAssistant({ flying = false }) {
+// The mascot with a speech bubble that pops in below it.
+export default function OwlAssistant() {
   const { t } = useI18n();
-  useEffect(() => {}, []);
 
   return (
-    <div className="relative">
-      <motion.div animate={{ opacity: [0.95, 1, 0.95] }} transition={{ duration: 3, repeat: Infinity }}>
-        <img src="/owl.png" alt="NutriOwl" className="w-full h-full object-contain" />
+    <div className="relative flex flex-col items-center">
+      <motion.div
+        animate={{ y: [0, -4, 0], rotate: [0, -3, 3, 0] }}
+        transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+        className="h-20 w-20 overflow-hidden rounded-full bg-[#edf8ed] p-1 shadow-[0_8px_16px_rgba(46,94,62,0.08)]"
+      >
+        <img src="/nutriowl_mascot_full.jpg" alt={t('common.mascotAlt')} className="h-full w-full rounded-full object-cover" />
       </motion.div>
-      <motion.div initial={{ scale: 0.8, y: -6 }} animate={{ scale: [0.9, 1], y: [0, -4, 0] }} transition={{ duration: 1.6, repeat: Infinity }} className="absolute -top-2 right-0">
-        <div className="bg-white p-2 rounded-full shadow text-xs">{t('history.owlBubble')}</div>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.6, y: -6 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 400, damping: 20, delay: 0.4 }}
+        className="relative mt-2 w-full rounded-2xl bg-white px-2 py-1.5 text-center text-[11px] leading-tight text-darkgreen shadow"
+      >
+        <span aria-hidden="true" className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-white" />
+        {t('history.owlBubble')}
       </motion.div>
     </div>
   );

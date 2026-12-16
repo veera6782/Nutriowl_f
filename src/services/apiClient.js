@@ -255,14 +255,15 @@ export function updateGoalPreferences(preferences) {
 
 // Sends the conversation (oldest first, newest user message last) and resolves to
 // { response, source } where source is "ai", "fallback" or "safety".
+// language is the app's selected language code ("en" or "hi"), sent so the reply can match it.
 // Chat also works signed out, so if the stored token is rejected (the session is then
 // cleared by request()), the same request is retried once anonymously and the result
 // is flagged with sessionExpired: true.
-export async function sendChat(messages) {
+export async function sendChat(messages, language) {
   const send = auth => request('/api/chat', {
     method: 'POST',
     auth,
-    body: JSON.stringify({ messages: toApiMessages(messages) }),
+    body: JSON.stringify({ messages: toApiMessages(messages), ...(language ? { language } : {}) }),
     signal: AbortSignal.timeout(CHAT_TIMEOUT_MS)
   });
   const sentToken = isSignedIn();

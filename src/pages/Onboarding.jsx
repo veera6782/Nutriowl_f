@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FiActivity, FiArrowRight, FiBarChart2, FiCalendar, FiHeart, FiLock, FiMail, FiMaximize2, FiSun, FiTrendingUp, FiUser, FiZap } from 'react-icons/fi';
 import LanguageToggle from '../components/LanguageToggle';
+import { motion } from 'motion/react';
+import HeroMascot from '../components/HeroMascot';
 import { useI18n } from '../i18n/LanguageContext';
 import profileService from '../services/profileService';
 import * as apiClient from '../services/apiClient';
@@ -143,12 +145,10 @@ export default function Onboarding() {
           <div className="absolute right-1 top-2 h-14 w-14 rounded-full bg-green-100/60 blur-sm" />
           <div className="absolute right-10 top-10 h-10 w-10 rounded-full bg-green-100/60 blur-sm" />
           <div className="relative flex items-start justify-between gap-3">
-            <div className="flex-1 pt-2">
-              <h1 className="whitespace-pre-line text-[3rem] font-bold leading-[0.98] tracking-[-0.05em]">{t('onboarding.heading')}</h1>
+            <div className="min-w-0 flex-1 pt-2">
+              <h1 className="whitespace-pre-line text-[clamp(2.2rem,11vw,3rem)] font-bold leading-[0.98] tracking-[-0.05em]">{t('onboarding.heading')}</h1>
             </div>
-            <div className="w-[180px] shrink-0 overflow-hidden rounded-full bg-[#f4f9f2] p-1 shadow-[0_8px_20px_rgba(46,94,62,0.08)]">
-              <img src="/nutriowl_mascot_full.jpg" alt={t('common.mascotAlt')} className="h-full w-full object-contain" />
-            </div>
+            <HeroMascot size="w-[clamp(110px,36vw,150px)]" />
           </div>
           <p className="relative mt-3 w-full text-[16px] leading-6 text-gray-600">
             {t('onboarding.intro')}
@@ -319,18 +319,22 @@ export default function Onboarding() {
                 const selected = form.activityLevel === key;
                 const ActivityIcon = activityIcons[key];
                 return (
-                  <button
+                  <motion.button
                     key={key}
                     type="button"
+                    aria-pressed={selected}
+                    whileTap={{ scale: 0.95 }}
+                    animate={{ scale: selected ? 1.03 : 1 }}
+                    transition={{ type: 'spring', stiffness: 400, damping: 25 }}
                     onClick={() => handleField('activityLevel', key)}
-                    className={`rounded-[18px] border bg-white px-3 py-4 text-left shadow-[0_6px_18px_rgba(46,94,62,0.08)] transition ${selected ? 'border-green-300 bg-green-50' : 'border-[#dfe8da]'}`}
+                    className={`min-w-0 rounded-[18px] border bg-white px-2 py-4 text-left shadow-[0_6px_18px_rgba(46,94,62,0.08)] transition ${selected ? 'border-green-300 bg-green-50' : 'border-[#dfe8da]'}`}
                   >
                     <div className="mb-3 flex h-16 items-center justify-center">
                       <ActivityIcon className="text-green-700" size={36} aria-hidden="true" />
                     </div>
                     <div className="text-center text-[14px] font-semibold text-darkgreen">{t(`onboarding.activity.${key}.title`)}</div>
                     <div className="mt-2 text-center text-[11px] leading-4 text-gray-600">{t(`onboarding.activity.${key}.desc`)}</div>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
@@ -346,35 +350,39 @@ export default function Onboarding() {
                 const selected = form.goals.includes(key);
                 const GoalIcon = goalIcons[key];
                 return (
-                  <button
+                  <motion.button
                     key={key}
                     type="button"
+                    aria-pressed={selected}
+                    whileTap={{ scale: 0.95 }}
                     onClick={() => toggleGoal(key)}
-                    className={`rounded-[18px] border bg-white px-3 py-4 text-left shadow-[0_6px_18px_rgba(46,94,62,0.08)] transition ${selected ? 'border-green-300 bg-green-50' : 'border-[#dfe8da]'}`}
+                    className={`min-w-0 rounded-[18px] border bg-white px-2 py-4 text-left shadow-[0_6px_18px_rgba(46,94,62,0.08)] transition ${selected ? 'border-green-300 bg-green-50' : 'border-[#dfe8da]'}`}
                   >
                     <div className="mb-3 flex h-16 items-center justify-between">
                       <GoalIcon className="text-green-700" size={30} aria-hidden="true" />
-                      <span className={`flex h-6 w-6 items-center justify-center rounded-md border text-sm ${selected ? 'border-green-600 bg-green-600 text-white' : 'border-gray-300 text-transparent'}`}>
-                        ✓
+                      <span className={`flex h-6 w-6 items-center justify-center rounded-md border text-sm transition-colors ${selected ? 'border-green-600 bg-green-600 text-white' : 'border-gray-300 text-transparent'}`}>
+                        {/* The tick springs in when the goal is picked. */}
+                        <motion.span initial={false} animate={{ scale: selected ? 1 : 0 }} transition={{ type: 'spring', stiffness: 600, damping: 20 }}>✓</motion.span>
                       </span>
                     </div>
                     <div className="text-center text-[14px] font-semibold leading-5 text-darkgreen">{t(`onboarding.goals.${key}.title`)}</div>
                     <div className="mt-2 text-center text-[11px] leading-4 text-gray-600">{t(`onboarding.goals.${key}.desc`)}</div>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
             {errors.goals && <div className="mt-2 text-xs text-red-600">{t(errors.goals)}</div>}
           </div>
 
-          <button
+          <motion.button
             type="submit"
             disabled={saving}
-            className="mt-4 flex w-full items-center justify-center rounded-full bg-green-600 px-6 py-4 text-center text-[26px] font-bold text-white shadow-[0_10px_20px_rgba(76,175,80,0.25)] transition hover:bg-green-700 disabled:cursor-wait disabled:opacity-60"
+            whileTap={{ scale: 0.97 }}
+            className="group mt-4 flex w-full items-center justify-center rounded-full bg-green-600 px-6 py-4 text-center text-[22px] font-bold text-white shadow-[0_10px_20px_rgba(76,175,80,0.25)] transition hover:bg-green-700 disabled:cursor-wait disabled:opacity-60"
           >
             <span>{saving ? t('onboarding.saving') : t('onboarding.continue')}</span>
-            <FiArrowRight className="ml-3" size={24} aria-hidden="true" />
-          </button>
+            <FiArrowRight className="ml-3 transition-transform group-hover:translate-x-1" size={24} aria-hidden="true" />
+          </motion.button>
           {submitError && <p className="mt-2 text-center text-sm text-red-600">{submitError.key ? t(submitError.key) : submitError.text}</p>}
         </form>
 

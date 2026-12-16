@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FiLock, FiMail } from 'react-icons/fi';
 import LanguageToggle from '../components/LanguageToggle';
+import HeroMascot from '../components/HeroMascot';
 import { useI18n } from '../i18n/LanguageContext';
 import * as apiClient from '../services/apiClient';
 
@@ -65,17 +66,15 @@ export default function ParentRegistration() {
           <div className="absolute -left-6 top-10 h-20 w-20 rounded-full bg-[#dff2de] blur-xl" />
           <div className="absolute right-0 top-0 h-24 w-24 rounded-full bg-[#e5f5de] blur-xl" />
           <div className="relative flex items-center justify-between gap-4">
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <p className="text-[13px] font-semibold uppercase tracking-[0.2em] text-[#5d7e66]">
                 {t('auth.parentEyebrow')}
               </p>
-              <h1 className="mt-2 whitespace-pre-line text-[2.8rem] font-bold leading-[0.94] tracking-[-0.06em] text-darkgreen">
+              <h1 className="mt-2 whitespace-pre-line text-[clamp(2.1rem,10vw,2.8rem)] font-bold leading-[0.94] tracking-[-0.06em] text-darkgreen">
                 {t('auth.parentHeading')}
               </h1>
             </div>
-            <div className="w-[150px] shrink-0 overflow-hidden rounded-full bg-[#f4f9f2] p-1 shadow-[0_8px_20px_rgba(46,94,62,0.08)]">
-              <img src="/nutriowl_mascot_full.jpg" alt={t('common.mascotAlt')} className="h-full w-full object-contain" />
-            </div>
+            <HeroMascot size="w-[clamp(96px,30vw,130px)]" />
           </div>
         </div>
 

@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { FiActivity, FiBell, FiCamera, FiCalendar, FiCheck, FiChevronRight, FiDroplet, FiGlobe, FiHelpCircle, FiLogOut, FiPieChart, FiSettings, FiShield, FiStar, FiTarget, FiUser, FiZap } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
-import BottomNavigation from '../components/BottomNavigation';
+import { AnimatePresence, motion } from 'motion/react';
+import { fadeUp, softSpring, spring, stagger, tap } from '../components/motionPresets';
 import DropdownSelect from '../components/DropdownSelect';
 import LanguageToggle from '../components/LanguageToggle';
 import { useI18n } from '../i18n/LanguageContext';
@@ -36,16 +37,22 @@ function getProgressColor(key) {
 function CircularProgress({ value, target, label, color, icon, unit }) {
   const percentage = target > 0 ? (value / target) * 100 : 0;
   const displayValue = clampPercentage(percentage);
-  const style = {
-    background: `conic-gradient(${color} ${displayValue * 3.6}deg, #e7efe0 0deg)`
-  };
 
   return (
     <div className="flex flex-col items-center">
-      <div className="relative h-24 w-24 rounded-full p-2" style={style}>
-        <div className="flex h-full w-full items-center justify-center rounded-full bg-[#f8faf5]">
-          <span className="text-xl font-bold text-darkgreen">{Math.round(displayValue)}%</span>
-        </div>
+      <div className="relative h-24 w-24">
+        {/* The ring draws itself in: Motion animates the stroke's pathLength. */}
+        <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
+          <circle cx="50" cy="50" r="42" fill="#f8faf5" stroke="#e7efe0" strokeWidth="12" />
+          <motion.circle
+            cx="50" cy="50" r="42" fill="none" stroke={color} strokeWidth="12" strokeLinecap="round"
+            initial={{ pathLength: 0 }}
+            whileInView={{ pathLength: displayValue / 100 }}
+            viewport={{ once: true }}
+            transition={{ ...softSpring, delay: 0.15 }}
+          />
+        </svg>
+        <span className="absolute inset-0 flex items-center justify-center text-xl font-bold text-darkgreen">{Math.round(displayValue)}%</span>
       </div>
       <div className="mt-3 flex items-center gap-2 text-darkgreen">
         <span className="text-lg" aria-hidden="true">{icon}</span>
@@ -58,18 +65,34 @@ function CircularProgress({ value, target, label, color, icon, unit }) {
   );
 }
 
+// Render inside <AnimatePresence> so it can fade and scale out on close.
 function ModalShell({ title, onClose, closeLabel, children, actions }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1d2d1f]/30 p-4">
-      <div className="w-full max-w-md rounded-[28px] bg-[#f8faf5] p-5 shadow-[0_18px_50px_rgba(31,51,39,0.18)]">
+    <motion.div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1d2d1f]/30 p-4"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+    >
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        initial={{ opacity: 0, scale: 0.92, y: 24 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 12 }}
+        transition={spring}
+        onClick={event => event.stopPropagation()}
+        className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-[28px] bg-[#f8faf5] p-5 shadow-[0_18px_50px_rgba(31,51,39,0.18)]"
+      >
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-xl font-bold text-darkgreen">{title}</h3>
           <button type="button" aria-label={closeLabel} onClick={onClose} className="h-9 w-9 rounded-full bg-white text-lg text-darkgreen shadow-sm">×</button>
         </div>
         {children}
         {actions && <div className="mt-5 flex justify-end gap-3">{actions}</div>}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -229,86 +252,86 @@ export default function Profile() {
   };
 
   const menuRowButton = (row) => (
-    <button key={row.key} onClick={() => openModal(row.key)} aria-label={row.label} className="flex w-full items-center justify-between gap-3 rounded-[20px] px-3 py-4 text-left transition hover:bg-white/50">
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#edf5e6] text-darkgreen">
+    <motion.button key={row.key} type="button" whileTap={{ scale: 0.98 }} onClick={() => openModal(row.key)} aria-label={row.label} className="group flex w-full items-center justify-between gap-3 rounded-[20px] px-3 py-3.5 text-left transition-colors hover:bg-white/60">
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#edf5e6] text-darkgreen">
           {row.icon}
         </div>
-        <div className="text-xl font-medium text-darkgreen">{row.label}</div>
+        <div className="text-lg font-medium text-darkgreen">{row.label}</div>
       </div>
-      <FiChevronRight className="text-2xl text-darkgreen" />
-    </button>
+      <FiChevronRight className="shrink-0 text-xl text-darkgreen transition-transform group-hover:translate-x-0.5" />
+    </motion.button>
   );
 
   return (
     <div className="min-h-screen bg-[#f6f4ee] font-poppins text-darkgreen p-4 pb-32">
-      <div className="mx-auto max-w-[420px]">
-        <div className="flex items-start justify-between">
-          <div className="flex-1">
-            <h1 className="text-4xl font-bold leading-tight tracking-tight">{t('profile.title')}</h1>
-            <p className="mt-2 whitespace-pre-line text-lg text-gray-600">{t('profile.subtitle')}</p>
+      <motion.div variants={stagger} initial="hidden" animate="show" className="mx-auto max-w-[420px]">
+        <motion.div variants={fadeUp} className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-3xl font-bold leading-tight tracking-tight">{t('profile.title')}</h1>
+            <p className="mt-2 text-base text-gray-600">{t('profile.subtitle')}</p>
           </div>
-          <div className="relative ml-2 mt-2 flex h-28 w-28 items-center justify-center">
-            <button aria-label={t('profile.openSettings')} onClick={() => openModal('settings')} className="absolute right-0 top-0 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-[#f3f7ee] text-xl text-green-700 shadow-sm">
+          <div className="relative flex h-24 w-24 shrink-0 items-center justify-center">
+            <motion.button type="button" whileHover={{ rotate: 45 }} whileTap={{ scale: 0.9, rotate: 90 }} transition={spring} aria-label={t('profile.openSettings')} onClick={() => openModal('settings')} className="absolute -right-1 -top-1 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-[#f3f7ee] text-lg text-green-700 shadow-sm">
               <FiSettings />
-            </button>
+            </motion.button>
             <div className="h-24 w-24 overflow-hidden rounded-full bg-[#edf5e7] p-1 shadow-[0_8px_16px_rgba(46,94,62,0.08)]">
               <img src="/nutriowl_mascot_full.jpg" alt={t('common.mascotAlt')} className="h-full w-full rounded-full object-cover" />
             </div>
           </div>
-        </div>
+        </motion.div>
 
-        <div className="mt-6 rounded-[28px] bg-[#dfeccd] p-4 shadow-[0_8px_18px_rgba(86,103,76,0.08)]">
-          <button onClick={() => openModal('personal')} aria-label={t('profile.editProfileAria')} className="flex w-full items-center justify-between gap-3 text-left">
-            <div className="flex items-center gap-4">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#bde09f] text-3xl text-green-800 shadow-inner">
+        <motion.div variants={fadeUp} className="mt-6 rounded-[28px] bg-[#dfeccd] p-4 shadow-[0_8px_18px_rgba(86,103,76,0.08)]">
+          <motion.button type="button" whileTap={{ scale: 0.98 }} onClick={() => openModal('personal')} aria-label={t('profile.editProfileAria')} className="flex w-full items-center justify-between gap-3 text-left">
+            <div className="flex min-w-0 items-center gap-4">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#bde09f] text-2xl text-green-800 shadow-inner">
                 <FiUser />
               </div>
-              <div>
-                <div className="text-2xl font-bold text-darkgreen">{profile.name}</div>
+              <div className="min-w-0">
+                <div className="truncate text-xl font-bold text-darkgreen">{profile.name}</div>
               </div>
             </div>
-            <div className="text-3xl text-darkgreen"><FiChevronRight /></div>
-          </button>
-        </div>
+            <div className="shrink-0 text-2xl text-darkgreen"><FiChevronRight /></div>
+          </motion.button>
+        </motion.div>
 
-        <div className="mt-5 rounded-[26px] bg-[#edf4e2] p-3 shadow-[0_8px_18px_rgba(86,103,76,0.08)]">
-          <div className="grid grid-cols-4 gap-3">
-            <div className="rounded-2xl bg-[#f8faf5] p-3 text-center shadow-sm">
+        <motion.div variants={fadeUp} className="mt-5 rounded-[26px] bg-[#edf4e2] p-3 shadow-[0_8px_18px_rgba(86,103,76,0.08)]">
+          <div className="grid grid-cols-4 gap-2">
+            <div className="min-w-0 rounded-2xl bg-[#f8faf5] px-1 py-3 text-center shadow-sm">
               <div className="flex items-center justify-center gap-2 text-[#ff9c2a]">
                 <FiZap aria-hidden="true" />
               </div>
               <div className="mt-2 text-2xl font-bold text-darkgreen">{profile.streak}</div>
-              <div className="text-xs text-gray-600">{t('common.dayStreak')}</div>
+              <div className="text-xs leading-tight text-gray-600">{t('common.dayStreak')}</div>
             </div>
-            <div className="rounded-2xl bg-[#f8faf5] p-3 text-center shadow-sm">
+            <div className="min-w-0 rounded-2xl bg-[#f8faf5] px-1 py-3 text-center shadow-sm">
               <div className="flex items-center justify-center gap-2 text-[#f3b312]">
                 <FiStar aria-hidden="true" />
               </div>
               <div className="mt-2 text-2xl font-bold text-darkgreen">{profile.points}</div>
-              <div className="text-xs text-gray-600">{t('profile.points')}</div>
+              <div className="text-xs leading-tight text-gray-600">{t('profile.points')}</div>
             </div>
-            <div className="rounded-2xl bg-[#f8faf5] p-3 text-center shadow-sm">
+            <div className="min-w-0 rounded-2xl bg-[#f8faf5] px-1 py-3 text-center shadow-sm">
               <div className="flex items-center justify-center gap-2 text-[#4CAF50]">
                 <FiTarget aria-hidden="true" />
               </div>
               <div className="mt-2 text-2xl font-bold text-darkgreen">{profile.goalsSet}</div>
-              <div className="text-xs text-gray-600">{t('profile.goalsSet')}</div>
+              <div className="text-xs leading-tight text-gray-600">{t('profile.goalsSet')}</div>
             </div>
-            <div className="rounded-2xl bg-[#f8faf5] p-3 text-center shadow-sm">
+            <div className="min-w-0 rounded-2xl bg-[#f8faf5] px-1 py-3 text-center shadow-sm">
               <div className="flex items-center justify-center gap-2 text-[#4CAF50]">
                 <FiCamera aria-hidden="true" />
               </div>
               <div className="mt-2 text-2xl font-bold text-darkgreen">{profile.mealsScanned}</div>
-              <div className="text-xs text-gray-600">{t('profile.mealsScanned')}</div>
+              <div className="text-xs leading-tight text-gray-600">{t('profile.mealsScanned')}</div>
             </div>
           </div>
-        </div>
+        </motion.div>
 
-        <div className="mt-6 rounded-[28px] bg-[#edf4e2] p-4 shadow-[0_8px_18px_rgba(86,103,76,0.08)]">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-3xl font-bold text-darkgreen">{t('profile.myProgress')}</h2>
-            <button aria-label={t('profile.changePeriod')} className="inline-flex items-center gap-2 rounded-full bg-[#f8faf5] px-3 py-2 text-sm font-medium text-darkgreen shadow-sm">
+        <motion.div variants={fadeUp} className="mt-6 rounded-[28px] bg-[#edf4e2] p-4 shadow-[0_8px_18px_rgba(86,103,76,0.08)]">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="text-2xl font-bold text-darkgreen">{t('profile.myProgress')}</h2>
+            <button aria-label={t('profile.changePeriod')} className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#f8faf5] px-3 py-2 text-sm font-medium text-darkgreen shadow-sm">
               <FiCalendar />
               {t('profile.thisWeek')}
             </button>
@@ -323,16 +346,20 @@ export default function Profile() {
                 <div className="text-lg font-semibold text-darkgreen">{t('profile.weeklyStreak')}</div>
                 <div className="text-sm text-gray-600">{t('profile.days', { count: profile.streak })}</div>
               </div>
-              <div className="mt-3 flex justify-between gap-[2px] px-1">
+              {/* Day checks pop in one after another when scrolled into view. */}
+              <motion.div className="mt-3 flex justify-between gap-[2px] px-1" initial="hidden" whileInView="show" viewport={{ once: true }} variants={{ hidden: {}, show: { transition: { staggerChildren: 0.07 } } }}>
                 {weeklyChecks.map((day) => (
                   <div key={day.key} className="flex min-w-0 flex-1 flex-col items-center gap-2">
                     <span className="text-[10px] font-medium uppercase tracking-wide text-gray-600">{day.label}</span>
-                    <span className={`flex h-7 w-7 items-center justify-center rounded-full ${day.checked ? 'bg-[#cfe1b7] text-[#294b2b]' : 'bg-[#ebf0e4] text-gray-400'}`}>
+                    <motion.span
+                      variants={{ hidden: { scale: 0 }, show: { scale: 1, transition: { type: 'spring', stiffness: 500, damping: 18 } } }}
+                      className={`flex h-7 w-7 items-center justify-center rounded-full ${day.checked ? 'bg-[#cfe1b7] text-[#294b2b]' : 'bg-[#ebf0e4] text-gray-400'}`}
+                    >
                       {day.checked ? <FiCheck className="text-[12px]" /> : <span className="text-[10px] opacity-0">✓</span>}
-                    </span>
+                    </motion.span>
                   </div>
                 ))}
-              </div>
+              </motion.div>
               <div className="mt-4 flex justify-center">
                 <div className="h-16 w-16 overflow-hidden rounded-full bg-[#dfeccd] p-1 shadow-sm">
                   <img src="/nutriowl_mascot_full.jpg" alt={t('common.mascotAlt')} className="h-full w-full rounded-full object-cover" />
@@ -340,44 +367,44 @@ export default function Profile() {
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
 
-        <div className="mt-6 rounded-[28px] bg-[#edf4e2] p-4 shadow-[0_8px_18px_rgba(86,103,76,0.08)]">
-          <button onClick={() => openModal('preferences')} className="flex w-full items-center justify-between gap-3 text-left" aria-label={t('profile.editPreferences')}>
-            <h2 className="text-3xl font-bold text-darkgreen">{t('profile.myPreferences')}</h2>
-            <div className="text-3xl text-darkgreen"><FiChevronRight /></div>
+        <motion.div variants={fadeUp} className="mt-6 rounded-[28px] bg-[#edf4e2] p-4 shadow-[0_8px_18px_rgba(86,103,76,0.08)]">
+          <button type="button" onClick={() => openModal('preferences')} className="flex w-full items-center justify-between gap-3 text-left" aria-label={t('profile.editPreferences')}>
+            <h2 className="text-2xl font-bold text-darkgreen">{t('profile.myPreferences')}</h2>
+            <div className="shrink-0 text-2xl text-darkgreen"><FiChevronRight /></div>
           </button>
 
           <div className="mt-4 grid grid-cols-2 gap-3">
             {preferenceCards.map((entry) => (
-              <button key={entry.key} onClick={() => openModal('preferences')} className="rounded-[20px] bg-[#f9f9f2] p-3 text-left shadow-sm" aria-label={t('profile.editItem', { item: entry.label })}>
+              <motion.button key={entry.key} type="button" whileHover={{ y: -2 }} whileTap={tap} transition={spring} onClick={() => openModal('preferences')} className="min-w-0 rounded-[20px] bg-[#f9f9f2] p-3 text-left shadow-sm" aria-label={t('profile.editItem', { item: entry.label })}>
                 <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-[#ecf5e7]">{entry.icon}</div>
                 <div className="text-sm text-gray-600">{entry.label}</div>
                 <div className={`${entry.valueClass} mt-2 text-darkgreen`}>{entry.value}</div>
-              </button>
+              </motion.button>
             ))}
           </div>
-        </div>
+        </motion.div>
 
-        <div className="mt-6 rounded-[28px] bg-[#f3f7ee] p-2 shadow-[0_8px_18px_rgba(86,103,76,0.08)]">
+        <motion.div variants={fadeUp} className="mt-6 rounded-[28px] bg-[#f3f7ee] p-2 shadow-[0_8px_18px_rgba(86,103,76,0.08)]">
           {menuRows.slice(0, -1).map(menuRowButton)}
-          <div className="flex w-full items-center justify-between gap-3 rounded-[20px] px-3 py-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#edf5e6] text-darkgreen">
+          <div className="flex w-full items-center justify-between gap-3 rounded-[20px] px-3 py-3.5">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#edf5e6] text-darkgreen">
                 <FiGlobe className="text-lg" aria-hidden="true" />
               </div>
-              <div className="text-xl font-medium text-darkgreen">{t('language.label')}</div>
+              <div className="text-lg font-medium text-darkgreen">{t('language.label')}</div>
             </div>
             <LanguageToggle />
           </div>
           {menuRowButton(menuRows[menuRows.length - 1])}
-        </div>
+        </motion.div>
+      </motion.div>
 
-        <BottomNavigation active="profile" />
-      </div>
-
+      <AnimatePresence>
       {modalType && (
         <ModalShell
+          key="profile-modal"
           title={t(`profile.modal.${modalType}`)}
           closeLabel={t('profile.closeDialog')}
           onClose={() => setModalType(null)}
@@ -487,6 +514,7 @@ export default function Profile() {
           )}
         </ModalShell>
       )}
+      </AnimatePresence>
     </div>
   );
 }
