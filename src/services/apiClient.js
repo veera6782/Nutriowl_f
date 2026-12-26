@@ -72,6 +72,46 @@ function apiError(status, message) {
   return Object.assign(new Error(message), { status });
 }
 
+// Shown when something in front of the backend (Render, Cloudflare, Netlify) answers instead
+// of the backend itself, so there is no JSON error to show. Pages often display error.message,
+// so these follow the app language.
+const GATEWAY_MESSAGES = {
+  busy: {
+    en: 'NutriOwl is busy right now. Please wait a few seconds and try again.',
+    hi: 'NutriOwl अभी व्यस्त है। कुछ सेकंड रुककर फिर से कोशिश करें।'
+  },
+  unavailable: {
+    en: 'NutriOwl is starting up or briefly unavailable. Please try again in a minute.',
+    hi: 'NutriOwl शुरू हो रहा है या कुछ देर के लिए उपलब्ध नहीं है। एक मिनट बाद फिर से कोशिश करें।'
+  },
+  unexpected: {
+    en: 'Something went wrong talking to NutriOwl. Please try again.',
+    hi: 'NutriOwl से जुड़ने में कुछ गड़बड़ हुई। फिर से कोशिश करें।'
+  }
+};
+
+function gatewayMessage(status) {
+  const kind = status === 429 ? 'busy' : status >= 500 ? 'unavailable' : 'unexpected';
+  let language = 'en';
+  try {
+    if (localStorage.getItem('nutriowl_language') === 'hi') language = 'hi';
+  } catch {
+    // Storage unavailable: English.
+  }
+  return GATEWAY_MESSAGES[kind][language];
+}
+
+// Busy (429) or waking up (502-504): worth one automatic retry for reads.
+const RETRYABLE_STATUSES = new Set([429, 502, 503, 504]);
+const MAX_RETRY_WAIT_MS = 3000;
+
+function retryDelay(response) {
+  const seconds = Number(response.headers?.get?.('Retry-After'));
+  return Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds * 1000, MAX_RETRY_WAIT_MS) : 1500;
+}
+
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
 function readLocalProfile() {
   try {
     return profileService.loadProfile();
@@ -165,16 +205,24 @@ function fallbackRequest(path, options = {}) {
 // `auth: false` sends the request without the Authorization header even when signed in.
 async function request(path, { auth = true, ...options } = {}) {
   const token = auth ? authToken() : '';
+  const send = () => fetch(path, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.headers || {})
+    }
+  });
   let response;
   try {
-    response = await fetch(path, {
-      ...options,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(options.headers || {})
-      }
-    });
+    response = await send();
+    // Reads are safe to repeat: give a busy or waking server one more chance.
+    // Writes (sign-in, saves) are never retried automatically.
+    const isRead = !options.method || options.method === 'GET';
+    if (isRead && RETRYABLE_STATUSES.has(response.status)) {
+      await wait(retryDelay(response));
+      response = await send();
+    }
   } catch (error) {
     const localFallback = fallbackRequest(path, options);
     if (localFallback !== undefined) {
@@ -192,11 +240,12 @@ async function request(path, { auth = true, ...options } = {}) {
     try {
       body = JSON.parse(responseText);
     } catch {
-      throw apiError(response.status, `The NutriOwl backend returned an unexpected response (${response.status}).`);
+      // Not our backend's JSON: a gateway or host page (e.g. a 429 "Too Many Requests").
+      throw apiError(response.status, gatewayMessage(response.status));
     }
   }
-  if (!response.ok) throw apiError(response.status, body?.error || 'The NutriOwl backend request failed.');
-  if (!body) throw apiError(response.status, `The NutriOwl backend returned an unexpected response (${response.status}).`);
+  if (!response.ok) throw apiError(response.status, body?.error || gatewayMessage(response.status));
+  if (!body) throw apiError(response.status, gatewayMessage(response.status));
   return body;
 }
 

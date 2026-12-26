@@ -193,3 +193,56 @@ describe('validateStoredSession', () => {
     expect(apiClient.isSignedIn()).toBe(true);
   });
 });
+
+describe('busy or unavailable responses from the host in front of the backend', () => {
+  const htmlResponse = (status, headers = {}) => new Response('<html>Too Many Requests</html>', { status, headers: { 'Content-Type': 'text/html', ...headers } });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('retries a read once after a 429 and succeeds', async () => {
+    signIn('good-token');
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(htmlResponse(429, { 'Retry-After': '1' }))
+      .mockResolvedValueOnce(jsonResponse(200, { goals: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const pending = apiClient.getGoals();
+    await vi.advanceTimersByTimeAsync(1000);
+
+    await expect(pending).resolves.toEqual({ goals: [] });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows a plain message, in the app language, when the retry is also refused', async () => {
+    signIn('good-token');
+    localStorage.setItem('nutriowl_language', 'hi');
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => htmlResponse(429)));
+
+    const pending = apiClient.getGoals();
+    const assertion = expect(pending).rejects.toMatchObject({ status: 429, message: expect.stringContaining('व्यस्त') });
+    await vi.advanceTimersByTimeAsync(1500);
+    await assertion;
+  });
+
+  it('never retries a write such as sign-in', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => htmlResponse(429));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(apiClient.signIn('a@example.test', 'password123')).rejects.toMatchObject({
+      status: 429,
+      message: 'NutriOwl is busy right now. Please wait a few seconds and try again.'
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the backend’s own JSON error, e.g. the chat daily limit', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => jsonResponse(429, { error: "You have reached today's chat limit." })));
+    await expect(apiClient.sendChat([{ role: 'user', content: 'hi' }])).rejects.toMatchObject({ status: 429, message: "You have reached today's chat limit." });
+  });
+});
