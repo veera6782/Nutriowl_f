@@ -11,6 +11,7 @@ import useNutritionBudget from '../hooks/useNutritionBudget';
 import RecentScanCard from '../components/RecentScanCard';
 import { useI18n } from '../i18n/LanguageContext';
 import { analyzeFood, preloadFoodModels } from '../services/foodService';
+import * as apiClient from '../services/apiClient';
 
 export default function FoodScanner() {
   const navigate = useNavigate();
@@ -86,6 +87,11 @@ export default function FoodScanner() {
           timestamp: new Date().toISOString(),
         };
         scanService.default.addScan(scanObj);
+        // Also keep it on the backend for weekly reports (the image stays on this device).
+        if (apiClient.isSignedIn() && !apiClient.isParentAccount()) {
+          const { image, ...forServer } = scanObj;
+          apiClient.saveScan(forServer).catch(error => console.warn('Scan not saved to the backend', error));
+        }
       } catch (e) {
         console.warn('Could not persist scan result', e);
       }

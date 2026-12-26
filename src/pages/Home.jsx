@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { FiCamera, FiChevronRight, FiClipboard, FiMessageCircle, FiTarget, FiUser } from 'react-icons/fi';
+import { FiBarChart2, FiCamera, FiChevronRight, FiClipboard, FiMessageCircle, FiTarget, FiUser } from 'react-icons/fi';
 import { fadeUp, hoverLift, softSpring, spring, stagger, tap } from '../components/motionPresets';
 import RecentScanCard from '../components/RecentScanCard';
 import TipsCard from '../components/TipsCard';
@@ -169,6 +169,24 @@ export default function Home() {
             {!dietStatus && <div className="mt-0.5 text-xs text-white/90">{t(dietNeedsApproval ? 'diet.homeCardBodyApproval' : 'diet.homeCardBody')}</div>}
           </div>
           <FiChevronRight className="shrink-0" aria-hidden="true" />
+        </motion.button>
+      )}
+
+      {dietEligible && !dietNeedsApproval && (
+        <motion.button
+          type="button"
+          variants={fadeUp}
+          whileHover={hoverLift}
+          whileTap={{ scale: 0.98 }}
+          onClick={() => navigate('/report')}
+          className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm"
+        >
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-600"><FiBarChart2 size={20} aria-hidden="true" /></div>
+          <div className="min-w-0 flex-1">
+            <div className="font-semibold">{t('report.homeCardTitle')}</div>
+            <div className="mt-0.5 text-xs text-gray-600">{t('report.homeCardBody')}</div>
+          </div>
+          <FiChevronRight className="shrink-0 text-gray-400" aria-hidden="true" />
         </motion.button>
       )}
 

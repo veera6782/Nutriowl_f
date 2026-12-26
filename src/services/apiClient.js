@@ -319,6 +319,24 @@ export function getDietPlan() {
   return request('/api/diet-plan');
 }
 
+// Saves a scanned meal on the backend too, so weekly reports can include it.
+export function saveScan(scan) {
+  return request('/api/scans', { method: 'POST', body: JSON.stringify(scan) });
+}
+
+// Weekly eating report (Monday-Sunday). `week` is that Monday as YYYY-MM-DD; omitted = this week.
+// Resolves to { weeks, report }. Members aged 8-12 get 403 { code: 'sentToParent' }.
+export function getWeeklyReport(week) {
+  return request(`/api/reports/weekly${week ? `?week=${encodeURIComponent(week)}` : ''}`);
+}
+
+// Parent accounts: the report for a linked child aged 8-12.
+export function getChildWeeklyReport(childEmail, week) {
+  const params = new URLSearchParams({ childEmail });
+  if (week) params.set('week', week);
+  return request(`/api/parent/reports/weekly?${params}`);
+}
+
 // Today's nutrient targets. Resolves to { available, source: 'plan' | 'profile', basis, targets }
 // or { available: false, minimumAge } for members under the minimum age.
 export function getNutritionBudget() {

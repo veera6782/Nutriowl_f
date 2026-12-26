@@ -77,3 +77,26 @@ describe('diet plan form choices', () => {
     });
   });
 });
+
+describe('weekly report requests', () => {
+  beforeEach(() => {
+    localStorage.setItem('nutriowl_auth_token', 'tok');
+  });
+
+  it('save scans and fetch reports from the right endpoints', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => jsonResponse(200, {}));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await apiClient.saveScan({ name: 'Poha', calories: 350 });
+    await apiClient.getWeeklyReport();
+    await apiClient.getWeeklyReport('2026-12-14');
+    await apiClient.getChildWeeklyReport('kid+1@example.test', '2026-12-07');
+
+    expect(fetchMock.mock.calls.map(([url, options]) => `${options.method || 'GET'} ${url}`)).toEqual([
+      'POST /api/scans',
+      'GET /api/reports/weekly',
+      'GET /api/reports/weekly?week=2026-12-14',
+      'GET /api/parent/reports/weekly?childEmail=kid%2B1%40example.test&week=2026-12-07'
+    ]);
+  });
+});

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { FiCheck, FiChevronDown, FiClock, FiEdit2, FiLogOut, FiShield } from 'react-icons/fi';
+import { FiBarChart2, FiCheck, FiChevronDown, FiChevronRight, FiClock, FiEdit2, FiLogOut, FiShield } from 'react-icons/fi';
 import DietPlanView from '../components/DietPlanView';
 import LanguageToggle from '../components/LanguageToggle';
 import ThemeToggle from '../components/ThemeToggle';
@@ -112,6 +112,7 @@ function ReviewCard({ child, onDecided }) {
 
 function ChildPanel({ child, onDecided }) {
   const { t, locale } = useI18n();
+  const navigate = useNavigate();
   const [showCurrent, setShowCurrent] = useState(false);
   const request = child.request;
 
@@ -126,6 +127,23 @@ function ChildPanel({ child, onDecided }) {
           {child.age != null && <div className="text-sm text-gray-600">{t('parent.childAge', { age: child.age })}</div>}
         </div>
       </div>
+
+      {/* Weekly eating report: for ages 8-12 it comes to the parent. */}
+      {child.eligible && child.needsApproval && (
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.98 }}
+          onClick={() => navigate(`/parent/report?child=${encodeURIComponent(child.email)}`)}
+          className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm"
+        >
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-600"><FiBarChart2 size={20} aria-hidden="true" /></div>
+          <div className="min-w-0 flex-1">
+            <div className="font-semibold text-darkgreen">{t('report.parentCardTitle')}</div>
+            <div className="mt-0.5 text-xs text-gray-600">{t('report.parentCardBody')}</div>
+          </div>
+          <FiChevronRight className="shrink-0 text-gray-400" aria-hidden="true" />
+        </motion.button>
+      )}
 
       {!child.eligible ? (
         <p className="rounded-2xl bg-white p-4 text-sm text-gray-600 shadow-sm">{t('parent.tooYoung', { age: 8 })}</p>
