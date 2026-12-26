@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FiActivity, FiArrowRight, FiBarChart2, FiCalendar, FiHeart, FiLock, FiMail, FiMaximize2, FiSun, FiTrendingUp, FiUser, FiZap } from 'react-icons/fi';
 import LanguageToggle from '../components/LanguageToggle';
+import ThemeToggle from '../components/ThemeToggle';
 import { motion } from 'motion/react';
 import HeroMascot from '../components/HeroMascot';
 import { useI18n } from '../i18n/LanguageContext';
@@ -137,8 +138,10 @@ export default function Onboarding() {
   return (
     <div className="min-h-screen bg-cream font-poppins text-darkgreen">
       <div className="mx-auto max-w-[420px] px-4 pb-safe pt-3">
-        <div className="flex justify-end">
+        {/* Language and light/dark switches, side by side (they wrap on narrow phones). */}
+        <div className="flex flex-wrap justify-end gap-2">
           <LanguageToggle />
+          <ThemeToggle />
         </div>
 
         <div className="relative mt-4">

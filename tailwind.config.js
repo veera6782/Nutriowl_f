@@ -2,6 +2,8 @@
 module.exports = {
   // Hover styles only on devices that can hover, so they don't stick after a tap on phones.
   future: { hoverOnlyWhenSupported: true },
+  // Dark theme: html.dark (see src/theme/ThemeContext.jsx and src/styles/dark.css).
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{js,jsx,ts,tsx}'],
   theme: {
     extend: {

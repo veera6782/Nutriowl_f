@@ -34,7 +34,7 @@ export default function ChatMessage({ message }) {
     ? 'bg-green-50 text-gray-900 rounded-br-none'
     : isSafety
       ? 'border border-amber-200 bg-amber-50 text-gray-900 rounded-bl-none'
-      : 'bg-white text-gray-800 rounded-bl-none';
+      : 'ai-bubble bg-white text-gray-800 rounded-bl-none';
 
   return (
     <motion.div
@@ -83,7 +83,7 @@ export function TypingIndicator() {
       exit={{ opacity: 0, transition: { duration: 0.1 } }}
     >
       <OwlAvatar />
-      <div className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-none bg-white p-4 shadow-sm">
+      <div className="ai-bubble inline-flex items-center gap-1.5 rounded-2xl rounded-bl-none bg-white p-4 shadow-sm">
         <span className="sr-only">{t('chat.thinking')}</span>
         {[0, 0.15, 0.3].map(delay => (
           <motion.span

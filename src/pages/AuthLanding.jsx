@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { FiLock, FiMail } from 'react-icons/fi';
 import LanguageToggle from '../components/LanguageToggle';
+import ThemeToggle from '../components/ThemeToggle';
 import HeroMascot from '../components/HeroMascot';
 import { useI18n } from '../i18n/LanguageContext';
 import profileService from '../services/profileService';
@@ -70,8 +71,10 @@ export default function AuthLanding() {
   return (
     <div className="flex min-h-screen flex-col bg-cream font-poppins text-darkgreen">
       <div className="my-auto mx-auto w-full max-w-[420px] px-4 py-8">
-        <div className="flex justify-end">
+        {/* Language and light/dark switches, side by side (they wrap on narrow phones). */}
+        <div className="flex flex-wrap justify-end gap-2">
           <LanguageToggle />
+          <ThemeToggle />
         </div>
 
         <div className="relative mt-6 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#edf7ea] via-white to-[#e9f5e8] px-5 pb-5 pt-6 shadow-[0_12px_30px_rgba(46,94,62,0.10)] ring-1 ring-[#dbe9d9]">

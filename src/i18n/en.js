@@ -1,5 +1,11 @@
 // English UI text. Keys mirror hi.js; anything missing there falls back to this file.
 const en = {
+  theme: {
+    label: 'Appearance',
+    light: 'Light',
+    dark: 'Dark',
+    system: 'Match phone'
+  },
   language: {
     label: 'Language',
     english: 'English',
@@ -485,7 +491,7 @@ const en = {
     currentTitle: 'Approved plan',
     decisionError: 'Could not save your decision. Try again.',
     signOut: 'Sign out',
-    safety: 'Energy targets come from standard estimates for teenagers and never include a calorie deficit. Talk to a doctor about allergies, health conditions or weight concerns.'
+    safety: 'Energy targets come from standard estimates for children and teenagers and never include a calorie deficit. Talk to a doctor about allergies, health conditions or weight concerns.'
   },
   // Display names for values stored in English in the profile.
   options: {

@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FiActivity, FiBell, FiCamera, FiCalendar, FiCheck, FiChevronRight, FiDroplet, FiGlobe, FiHelpCircle, FiLogOut, FiPieChart, FiSettings, FiShield, FiStar, FiTarget, FiUser, FiZap } from 'react-icons/fi';
+import { FiActivity, FiBell, FiMoon, FiCamera, FiCalendar, FiCheck, FiChevronRight, FiDroplet, FiGlobe, FiHelpCircle, FiLogOut, FiPieChart, FiSettings, FiShield, FiStar, FiTarget, FiUser, FiZap } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { fadeUp, softSpring, spring, stagger, tap } from '../components/motionPresets';
 import DropdownSelect from '../components/DropdownSelect';
 import LanguageToggle from '../components/LanguageToggle';
+import ThemeToggle from '../components/ThemeToggle';
 import { useI18n } from '../i18n/LanguageContext';
 import goalsService from '../services/goalsService';
 import profileService from '../services/profileService';
@@ -45,7 +46,7 @@ function CircularProgress({ value, target, label, color, icon, unit }) {
       <div className="relative h-24 w-24">
         {/* The ring draws itself in: Motion animates the stroke's pathLength. */}
         <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
-          <circle cx="50" cy="50" r="42" fill="#f8faf5" stroke="#e7efe0" strokeWidth="12" />
+          <circle cx="50" cy="50" r="42" fill="var(--ring-fill)" stroke="var(--ring-track)" strokeWidth="12" />
           <motion.circle
             cx="50" cy="50" r="42" fill="none" stroke={color} strokeWidth="12" strokeLinecap={displayValue > 0 ? 'round' : 'butt'}
             initial={{ pathLength: 0 }}
@@ -403,14 +404,23 @@ export default function Profile() {
 
         <motion.div variants={fadeUp} className="mt-6 rounded-[28px] bg-[#f3f7ee] p-2 shadow-[0_8px_18px_rgba(86,103,76,0.08)]">
           {menuRows.slice(0, -1).map(menuRowButton)}
-          <div className="flex w-full items-center justify-between gap-3 rounded-[20px] px-3 py-3.5">
-            <div className="flex min-w-0 items-center gap-3">
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-[20px] px-3 py-3.5">
+            <div className="flex shrink-0 items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#edf5e6] text-darkgreen">
                 <FiGlobe className="text-lg" aria-hidden="true" />
               </div>
               <div className="text-lg font-medium text-darkgreen">{t('language.label')}</div>
             </div>
-            <LanguageToggle />
+            <LanguageToggle className="ml-auto" />
+          </div>
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-[20px] px-3 py-3.5">
+            <div className="flex shrink-0 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#edf5e6] text-darkgreen">
+                <FiMoon className="text-lg" aria-hidden="true" />
+              </div>
+              <div className="text-lg font-medium text-darkgreen">{t('theme.label')}</div>
+            </div>
+            <ThemeToggle className="ml-auto" />
           </div>
           {menuRowButton(menuRows[menuRows.length - 1])}
         </motion.div>
@@ -514,6 +524,10 @@ export default function Profile() {
               <div className="flex w-full items-center justify-between rounded-2xl bg-[#edf5e6] p-3 font-medium text-darkgreen">
                 <span>{t('language.label')}</span>
                 <LanguageToggle />
+              </div>
+              <div className="flex w-full items-center justify-between rounded-2xl bg-[#edf5e6] p-3 font-medium text-darkgreen">
+                <span>{t('theme.label')}</span>
+                <ThemeToggle />
               </div>
             </div>
           )}

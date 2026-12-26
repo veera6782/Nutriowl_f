@@ -30,7 +30,7 @@ export default function GoalCard({ goal, onIncrement, onEdit }) {
           <div className="text-base font-semibold leading-snug text-darkgreen">{title}</div>
           <div className="mt-1 text-sm text-gray-600">
             {/* Re-keyed on change so the new number pops in. */}
-            <motion.span key={goal.progress} initial={{ scale: 1.4, color: '#16a34a' }} animate={{ scale: 1, color: '#4b5563' }} transition={spring} className="inline-block font-medium">
+            <motion.span key={goal.progress} initial={{ scale: 1.4 }} animate={{ scale: 1 }} transition={spring} className="inline-block font-medium">
               {goal.progress}
             </motion.span>
             {' '}/ {goal.target} {goalUnit(goal.unit)}

@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { FiCheck, FiChevronDown, FiClock, FiEdit2, FiLogOut, FiShield } from 'react-icons/fi';
 import DietPlanView from '../components/DietPlanView';
 import LanguageToggle from '../components/LanguageToggle';
+import ThemeToggle from '../components/ThemeToggle';
 import { fadeUp, spring, stagger } from '../components/motionPresets';
 import { useI18n } from '../i18n/LanguageContext';
 import * as apiClient from '../services/apiClient';
@@ -214,8 +215,11 @@ export default function ParentDashboard() {
 
   return (
     <motion.div variants={stagger} initial="hidden" animate="show" className="min-h-screen bg-cream p-4 pb-safe font-poppins text-darkgreen">
-      <motion.div variants={fadeUp} className="flex items-center justify-between gap-2">
-        <LanguageToggle />
+      <motion.div variants={fadeUp} className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <LanguageToggle />
+          <ThemeToggle />
+        </div>
         <motion.button type="button" whileTap={{ scale: 0.95 }} onClick={handleSignOut} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-medium shadow-sm ring-1 ring-[#dfe8da]">
           <FiLogOut size={14} aria-hidden="true" />
           {t('parent.signOut')}
