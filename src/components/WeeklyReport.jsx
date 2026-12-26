@@ -38,7 +38,7 @@ function WeekPicker({ weeks, week, onChange, report }) {
       </motion.button>
       <div className="min-w-0 text-center">
         <div className="font-semibold text-darkgreen">{label}</div>
-        <div className="text-xs text-gray-600">{index === 0 ? t('report.thisWeekSoFar') : report.complete ? t('report.fullWeek') : t('report.thisWeekSoFar')}</div>
+        <div className="text-xs text-gray-600">{report.complete ? t('report.fullWeek') : t('report.thisWeekSoFar')}</div>
       </div>
       <motion.button type="button" whileTap={{ scale: 0.9 }} className={arrow} disabled={index <= 0} onClick={() => onChange(weeks[index - 1])} aria-label={t('report.nextWeek')}>
         <FiChevronRight aria-hidden="true" />
