@@ -9,6 +9,7 @@ import { useI18n } from '../i18n/LanguageContext';
 import goalsService from '../services/goalsService';
 import profileService from '../services/profileService';
 import scanService from '../services/scanService';
+import useNutritionBudget from '../hooks/useNutritionBudget';
 import * as apiClient from '../services/apiClient';
 
 const dayOrder = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
@@ -126,12 +127,21 @@ export default function Profile() {
     };
   }, []);
 
+  // Energy, protein and carbs use the same daily budget as the Home counters when it's known.
+  const { day: budgetDay } = useNutritionBudget();
+  const budgetFor = key => budgetDay.find(item => item.key === key);
+  const ringValue = (key, field, fallback) => {
+    const item = budgetFor(key);
+    if (item) return field === 'current' ? item.consumed : item.target;
+    return Number(profile.progress?.[key]?.[field] ?? fallback);
+  };
+
   const progressCards = useMemo(() => [
     {
       key: 'calories',
       label: t('nutrients.calories'),
-      value: Number(profile.progress?.calories?.current ?? 0),
-      target: Number(profile.progress?.calories?.target ?? 1600),
+      value: ringValue('calories', 'current', 0),
+      target: ringValue('calories', 'target', 1600),
       icon: <FiZap className="text-amber-500" aria-hidden="true" />,
       unit: t('units.kcal'),
       color: '#f59e0b'
@@ -139,8 +149,8 @@ export default function Profile() {
     {
       key: 'protein',
       label: t('nutrients.protein'),
-      value: Number(profile.progress?.protein?.current ?? 0),
-      target: Number(profile.progress?.protein?.target ?? 80),
+      value: ringValue('protein', 'current', 0),
+      target: ringValue('protein', 'target', 80),
       icon: <FiActivity className="text-green-600" aria-hidden="true" />,
       unit: t('units.g'),
       color: '#4CAF50'
@@ -148,8 +158,8 @@ export default function Profile() {
     {
       key: 'carbs',
       label: t('nutrients.carbs'),
-      value: Number(profile.progress?.carbs?.current ?? 0),
-      target: Number(profile.progress?.carbs?.target ?? 300),
+      value: ringValue('carbs', 'current', 0),
+      target: ringValue('carbs', 'target', 300),
       icon: <FiPieChart className="text-amber-500" aria-hidden="true" />,
       unit: t('units.g'),
       color: '#f59e0b'
@@ -163,7 +173,7 @@ export default function Profile() {
       unit: t('units.glasses'),
       color: '#4CAF50'
     }
-  ], [profile, t]);
+  ], [profile, t, budgetDay]);
 
   const preferenceCards = [
     {

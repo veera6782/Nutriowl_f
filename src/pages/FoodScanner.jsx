@@ -6,6 +6,8 @@ import { fadeUp, spring, stagger } from '../components/motionPresets';
 import CameraPreview from '../components/CameraPreview';
 import UploadButton from '../components/UploadButton';
 import TipsCard from '../components/TipsCard';
+import NutritionBudgetCard from '../components/NutritionBudgetCard';
+import useNutritionBudget from '../hooks/useNutritionBudget';
 import RecentScanCard from '../components/RecentScanCard';
 import { useI18n } from '../i18n/LanguageContext';
 import { analyzeFood, preloadFoodModels } from '../services/foodService';
@@ -19,6 +21,8 @@ export default function FoodScanner() {
   const [scanFailed, setScanFailed] = useState(false);
   const [uploadedImage, setUploadedImage] = useState(null);
   const [scans, setScans] = useState([]);
+  // The meal is saved right after analysis, so today's counters already include it.
+  const { budget, day } = useNutritionBudget();
 
   // start downloading the on-device food models so the first scan is quick
   React.useEffect(() => {
@@ -76,6 +80,8 @@ export default function FoodScanner() {
           protein: res.protein || 0,
           carbs: res.carbs || res.carbohydrates || 0,
           fats: res.fat || res.fats || 0,
+          fiber: res.fiber || res.fibre || 0,
+          sugar: res.sugar || 0,
           image: uploadedImage || '/placeholder1.jpg',
           timestamp: new Date().toISOString(),
         };
@@ -228,6 +234,12 @@ export default function FoodScanner() {
               ))}
             </div>
           </motion.section>
+        )}
+
+        {result && budget?.available && (
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="mt-4">
+            <NutritionBudgetCard budget={budget} day={day} compact title={t('budget.afterMeal')} subtitle={t('budget.afterMealHint')} onOpen={() => navigate('/home')} />
+          </motion.div>
         )}
 
         <motion.div variants={fadeUp} className="mt-6">

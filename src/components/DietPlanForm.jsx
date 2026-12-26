@@ -66,7 +66,8 @@ function ChoiceCard({ selected, onClick, title, hint }) {
   );
 }
 
-export default function DietPlanForm({ initial, onSubmit, submitting, error }) {
+// needsApproval: ages 8-12, whose plan goes to a parent first.
+export default function DietPlanForm({ initial, onSubmit, submitting, error, needsApproval = true }) {
   const { t } = useI18n();
   const [choices, setChoices] = useState(initial);
   const set = patch => setChoices(current => ({ ...current, ...patch }));
@@ -187,6 +188,8 @@ export default function DietPlanForm({ initial, onSubmit, submitting, error }) {
         )}
       </AnimatePresence>
 
+      {needsApproval && <p className="px-1 text-xs text-gray-600">{t('diet.approvalNote')}</p>}
+
       <motion.button
         type="submit"
         disabled={submitting}
@@ -194,7 +197,7 @@ export default function DietPlanForm({ initial, onSubmit, submitting, error }) {
         className="flex w-full items-center justify-center gap-2 rounded-full bg-green-600 py-4 text-base font-semibold text-white shadow-[0_10px_20px_rgba(76,175,80,0.25)] disabled:opacity-60"
       >
         <FiSend aria-hidden="true" />
-        {submitting ? t('diet.submitting') : t('diet.submit')}
+        {submitting ? t('diet.submitting') : needsApproval ? t('diet.submit') : t('diet.submitNow')}
       </motion.button>
     </form>
   );

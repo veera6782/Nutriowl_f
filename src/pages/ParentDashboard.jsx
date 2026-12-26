@@ -127,7 +127,7 @@ function ChildPanel({ child, onDecided }) {
       </div>
 
       {!child.eligible ? (
-        <p className="rounded-2xl bg-white p-4 text-sm text-gray-600 shadow-sm">{t('parent.tooYoung', { age: 13 })}</p>
+        <p className="rounded-2xl bg-white p-4 text-sm text-gray-600 shadow-sm">{t('parent.tooYoung', { age: 8 })}</p>
       ) : request?.status === 'pending' ? (
         <ReviewCard key={request.id} child={child} onDecided={onDecided} />
       ) : request?.status === 'changes_requested' ? (
@@ -136,6 +136,8 @@ function ChildPanel({ child, onDecided }) {
           <p className="mt-1 text-sm">{t('parent.sentBackBody')}</p>
           <blockquote className="mt-2 rounded-xl bg-white/70 px-3 py-2 text-sm">{request.parentNote}</blockquote>
         </div>
+      ) : child.needsApproval === false ? (
+        <p className="rounded-2xl bg-white p-4 text-sm text-gray-600 shadow-sm">{t('parent.noApprovalNeeded')}</p>
       ) : !child.current ? (
         <p className="rounded-2xl bg-white p-4 text-sm text-gray-600 shadow-sm">{t('parent.nothingToReview')}</p>
       ) : null}
@@ -145,7 +147,9 @@ function ChildPanel({ child, onDecided }) {
           <button type="button" aria-expanded={showCurrent} onClick={() => setShowCurrent(open => !open)} className="flex w-full items-center justify-between gap-3 p-4 text-left">
             <div>
               <div className="font-semibold text-darkgreen">{t('parent.currentTitle')}</div>
-              <div className="text-xs text-gray-600">{t('diet.approvedOn', { date: formatDate(child.current.approvedAt, locale) })}</div>
+              <div className="text-xs text-gray-600">{child.current.approvedBy
+                ? t('diet.approvedOn', { date: formatDate(child.current.approvedAt, locale) })
+                : t('diet.createdOn', { date: formatDate(child.current.approvedAt, locale) })}</div>
             </div>
             <motion.span animate={{ rotate: showCurrent ? 180 : 0 }} transition={spring}><FiChevronDown aria-hidden="true" /></motion.span>
           </button>

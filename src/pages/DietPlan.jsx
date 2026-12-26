@@ -90,7 +90,10 @@ export default function DietPlan() {
   const request = state?.request;
   const current = state?.current;
   // With nothing approved or waiting, the form is the page.
-  const formOpen = showForm || (state && state.eligible && state.hasParent && !current && !request);
+  // Ages 8-12 (or unknown age) need a linked parent to approve; from 13 plans start at once.
+  const needsApproval = state?.needsApproval !== false;
+  const canCreate = state && state.eligible && (!needsApproval || state.hasParent);
+  const formOpen = showForm || (canCreate && !current && !request);
 
   let body;
   if (loadFailed) {
@@ -110,7 +113,7 @@ export default function DietPlan() {
     );
   } else if (!state.eligible) {
     body = <StatusCard tone="info" icon={FiAlertCircle} title={t('diet.tooYoung', { age: state.minimumAge })} />;
-  } else if (!state.hasParent) {
+  } else if (needsApproval && !state.hasParent) {
     body = (
       <StatusCard
         tone="changes"
@@ -166,6 +169,7 @@ export default function DietPlan() {
                 initial={initialChoices(request?.inputs || current?.inputs, profileService.loadProfile())}
                 onSubmit={handleSubmit}
                 submitting={submitting}
+                needsApproval={needsApproval}
                 error={submitError}
               />
             </motion.section>
@@ -174,7 +178,9 @@ export default function DietPlan() {
               <StatusCard
                 tone="info"
                 icon={FiCheckCircle}
-                title={t('diet.approvedOn', { date: formatDate(current.approvedAt, locale) })}
+                title={current.approvedBy
+                  ? t('diet.approvedOn', { date: formatDate(current.approvedAt, locale) })
+                  : t('diet.createdOn', { date: formatDate(current.approvedAt, locale) })}
                 note={current.parentNote || null}
               />
               <div className="mt-5">

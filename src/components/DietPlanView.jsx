@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { FiClock, FiDroplet, FiInfo, FiZap } from 'react-icons/fi';
+import { FiClock, FiDroplet, FiInfo, FiPieChart, FiZap } from 'react-icons/fi';
 import { MdOutlineEgg, MdOutlineLocalDrink } from 'react-icons/md';
 import { useI18n } from '../i18n/LanguageContext';
 import { fadeUp, stagger } from './motionPresets';
@@ -20,10 +20,14 @@ export default function DietPlanView({ plan }) {
   const targetTiles = [
     { key: 'calories', icon: FiZap, value: `${targets.calories}`, unit: t('units.kcal'), tint: 'bg-amber-50 text-amber-600' },
     { key: 'protein', icon: MdOutlineEgg, value: `${targets.proteinG}`, unit: t('units.g'), tint: 'bg-green-50 text-green-700' },
+    // Plans made before carbs, fat and fibre were added don't have them; those tiles are skipped.
+    { key: 'carbs', icon: FiPieChart, value: targets.carbsG, unit: t('units.g'), tint: 'bg-sky-50 text-sky-600' },
+    { key: 'fat', icon: FiDroplet, value: targets.fatG, unit: t('units.g'), tint: 'bg-rose-50 text-rose-500' },
+    { key: 'fibre', icon: FiPieChart, value: targets.fibreG, unit: t('units.g'), tint: 'bg-lime-50 text-lime-700' },
     { key: 'water', icon: FiDroplet, value: t('diet.glasses', { count: targets.waterGlasses }), unit: '', tint: 'bg-sky-50 text-sky-600' },
     { key: 'calcium', icon: MdOutlineLocalDrink, value: `${targets.calciumMg}`, unit: t('units.mg'), tint: 'bg-indigo-50 text-indigo-600' },
     { key: 'iron', icon: FiZap, value: `${targets.ironMg}`, unit: t('units.mg'), tint: 'bg-rose-50 text-rose-600' }
-  ];
+  ].filter(tile => tile.value != null && tile.value !== 'undefined');
 
   return (
     <motion.div variants={stagger} initial="hidden" animate="show" className="space-y-5">

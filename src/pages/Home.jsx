@@ -5,14 +5,18 @@ import { FiCamera, FiChevronRight, FiClipboard, FiMessageCircle, FiTarget, FiUse
 import { fadeUp, hoverLift, softSpring, spring, stagger, tap } from '../components/motionPresets';
 import RecentScanCard from '../components/RecentScanCard';
 import TipsCard from '../components/TipsCard';
+import NutritionBudgetCard from '../components/NutritionBudgetCard';
+import useNutritionBudget from '../hooks/useNutritionBudget';
 import { useI18n } from '../i18n/LanguageContext';
 import goalsService from '../services/goalsService';
 import scanService from '../services/scanService';
 import profileService from '../services/profileService';
 import * as apiClient from '../services/apiClient';
 
-// Diet plans are for members this age and older (the backend enforces the same rule).
-const DIET_PLAN_MIN_AGE = 13;
+// Diet plans are for members this age and older; below the second age a parent approves them.
+// The backend enforces the same rules.
+const DIET_PLAN_MIN_AGE = 8;
+const PARENT_APPROVAL_UNTIL_AGE = 13;
 
 export default function Home() {
   const navigate = useNavigate();
@@ -23,6 +27,8 @@ export default function Home() {
   // 'approved' | 'pending' | null; only fetched for members old enough for diet plans.
   const [dietStatus, setDietStatus] = useState(null);
   const dietEligible = Number(profile?.age) >= DIET_PLAN_MIN_AGE;
+  const dietNeedsApproval = Number(profile?.age) < PARENT_APPROVAL_UNTIL_AGE;
+  const { budget, day } = useNutritionBudget();
 
   useEffect(() => {
     if (!dietEligible || !apiClient.isSignedIn()) return undefined;
@@ -95,6 +101,13 @@ export default function Home() {
         </motion.div>
       </motion.div>
 
+      {/* Today's nutrient counters: what's left after the meals scanned today. */}
+      {budget?.available && (
+        <motion.div variants={fadeUp} className="mt-6">
+          <NutritionBudgetCard budget={budget} day={day} onOpen={dietEligible ? () => navigate('/diet-plan') : undefined} />
+        </motion.div>
+      )}
+
       <motion.div variants={fadeUp} className="mt-6">
         {featured ? (
           <motion.button type="button" onClick={() => navigate('/goals')} whileTap={{ scale: 0.98 }} className="block w-full bg-white rounded-2xl shadow-sm p-4 text-left">
@@ -153,7 +166,7 @@ export default function Home() {
             <div className="font-semibold">
               {dietStatus === 'approved' ? t('diet.homeCardApproved') : dietStatus === 'pending' ? t('diet.homeCardPending') : t('diet.homeCardTitle')}
             </div>
-            {!dietStatus && <div className="mt-0.5 text-xs text-white/90">{t('diet.homeCardBody')}</div>}
+            {!dietStatus && <div className="mt-0.5 text-xs text-white/90">{t(dietNeedsApproval ? 'diet.homeCardBodyApproval' : 'diet.homeCardBody')}</div>}
           </div>
           <FiChevronRight className="shrink-0" aria-hidden="true" />
         </motion.button>

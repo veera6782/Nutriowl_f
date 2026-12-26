@@ -43,6 +43,8 @@ export function clearSession() {
   localStorage.removeItem(AUTH_TOKEN_KEY);
   localStorage.removeItem(AUTH_EMAIL_KEY);
   localStorage.removeItem(AUTH_ROLE_KEY);
+  // The cached nutrient budget belongs to the signed-out member.
+  localStorage.removeItem('nutriowl_nutrition_budget');
   profileService.clearProfile();
 }
 
@@ -315,6 +317,12 @@ export function updateGoalPreferences(preferences) {
 // Resolves to { eligible, minimumAge, hasParent, current, request }.
 export function getDietPlan() {
   return request('/api/diet-plan');
+}
+
+// Today's nutrient targets. Resolves to { available, source: 'plan' | 'profile', basis, targets }
+// or { available: false, minimumAge } for members under the minimum age.
+export function getNutritionBudget() {
+  return request('/api/nutrition/budget');
 }
 
 // choices: { dietType, allergies, avoidFoods, mealsPerDay, mealTimes, goal }
